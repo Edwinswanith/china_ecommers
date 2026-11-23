@@ -3,23 +3,25 @@ import { AnimatedNumber, type NumberFormat } from "@/components/ui/animated-numb
 import Link from "next/link";
 import { LineChart } from "@/components/charts/line-chart";
 import type { PeriodComparison, SalesHistory, TopProduct } from "@/lib/data/analytics";
+import { PeriodPicker } from "@/components/dashboard/period-picker";
 import {
-  buildTrend,
   FORECAST_WEEKS,
   forecastWeekLabels,
   linearForecast,
   MIN_WEEKS_FOR_FORECAST,
+  percentChange,
   rollingWeeks,
   TREND_VIEWS,
   type Forecast,
   type TrendView,
 } from "@/lib/domain/analytics";
+import { allowedViews, buildRangeTrend, PERIOD_ANCHOR, previousRange, rangeHref, rangeLabel, sumRange, type DateRange } from "@/lib/domain/date-range";
 import { formatMoney, roundToWholeUnits } from "@/lib/domain/money";
 
 const CURRENCY = "INR";
 const BRAND_BLUE = "#2152e5";
 const FORECAST_HISTORY_WEEKS = 12;
-const VIEW_ORDER: readonly TrendView[] = ["daily", "weekly", "monthly"];
+const GROUP_CAPTIONS: Readonly<Record<TrendView, string>> = { daily: "Each day", weekly: "Each 7 days", monthly: "Each calendar month" };
 
 const percent = (fraction: number): string => `${Math.abs(fraction * 100).toFixed(Math.abs(fraction) < 0.1 ? 1 : 0)}%`;
 
@@ -88,16 +90,16 @@ function ForecastPanel({ forecast }: { forecast: Forecast }) {
   );
 }
 
-function TopProductsPanel({ products }: { products: readonly TopProduct[] }) {
+function TopProductsPanel({ products, period }: { products: readonly TopProduct[]; period: string }) {
   const top = Math.max(1, ...products.map((p) => p.salesMinor));
   return (
     <section className="panel p-5" aria-labelledby="top-products-heading">
       <div className="flex items-baseline justify-between gap-3">
         <h3 id="top-products-heading" className="text-[16px] font-bold tracking-tight">Best sellers</h3>
-        <p className="label text-subtle">Last 30 days</p>
+        <p className="label text-subtle">{period}</p>
       </div>
       {products.length === 0 ? (
-        <p className="mt-3 text-[14.5px] text-subtle">No sales in the last 30 days.</p>
+        <p className="mt-3 text-[14.5px] text-subtle">No sales in this period.</p>
       ) : (
         <ol className="mt-4 space-y-3.5">
           {products.map((product) => (
@@ -123,19 +125,33 @@ function TopProductsPanel({ products }: { products: readonly TopProduct[] }) {
 interface SalesAnalyticsProps {
   /** Page the view switch links back to, e.g. "/admin". */
   readonly basePath: string;
+  /** How the chart groups the period. Must be one the period allows (see resolveView). */
   readonly view: TrendView;
+  /** The period every figure in this section covers. */
+  readonly range: DateRange;
   readonly history: SalesHistory;
   readonly topProducts: readonly TopProduct[];
   /** What one sale is called here: "Orders" for the store, "Shipments" for a vendor. */
   readonly ordersLabel: string;
 }
 
-/** Sales trend, period comparisons, forecast and best sellers. Shared by the admin and vendor dashboards. */
-export function SalesAnalytics({ basePath, view, history, topProducts, ordersLabel }: SalesAnalyticsProps) {
-  const trend = buildTrend(view, history.dailySales, history.endDay);
+const compare = (current: number, previous: number): PeriodComparison => ({ current, previous, change: percentChange(current, previous) });
+const average = (total: number, count: number): number => (count > 0 ? roundToWholeUnits(total / count) : 0);
+
+/** Sales for a chosen period, compared with the period before, plus forecast and best sellers. Shared by the admin and vendor dashboards. */
+export function SalesAnalytics({ basePath, view, range, history, topProducts, ordersLabel }: SalesAnalyticsProps) {
+  const before = previousRange(range);
+  const total = (daily: readonly number[], span: typeof before): number => sumRange(daily, history.endDay, span);
+  const sales = compare(total(history.dailySales, range), total(history.dailySales, before));
+  const orders = compare(total(history.dailyOrders, range), total(history.dailyOrders, before));
+  const against = range.days === 1 ? "vs the day before" : `vs the ${range.days} days before`;
+
+  const trend = buildRangeTrend(view, history.dailySales, history.endDay, range);
+  const views = allowedViews(range.days);
+  // The forecast is always for the weeks after today, so it only joins a weekly chart that ends today.
   const forecast = linearForecast(rollingWeeks(history.dailySales, FORECAST_HISTORY_WEEKS));
   const chartForecast =
-    view === "weekly" && forecast.ok
+    view === "weekly" && range.endDay === history.endDay && forecast.ok
       ? {
           labels: forecastWeekLabels(history.endDay),
           points: forecast.points.map((value) => roundToWholeUnits(value)),
@@ -143,16 +159,18 @@ export function SalesAnalytics({ basePath, view, history, topProducts, ordersLab
           high: forecast.high.map((value) => roundToWholeUnits(value)),
         }
       : undefined;
+  const period = rangeLabel(range);
 
   return (
-    <section className="mt-10" aria-labelledby="trends-heading">
-      <h2 id="trends-heading" className="text-[18px] font-bold tracking-tight">Sales trends</h2>
+    <section id={PERIOD_ANCHOR} className="mt-10 scroll-mt-6" aria-labelledby="trends-heading">
+      <h2 id="trends-heading" className="mb-4 text-[18px] font-bold tracking-tight">Sales for the period</h2>
+      <PeriodPicker basePath={basePath} range={range} today={history.endDay} />
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <ComparisonTile label="Sales, last 30 days" format="money" comparison={history.sales30} against="vs the 30 days before" />
-        <ComparisonTile label="Sales, last 7 days" format="money" comparison={history.sales7} against="vs the 7 days before" />
-        <ComparisonTile label={`${ordersLabel}, last 30 days`} format="count" comparison={history.orders30} against="vs the 30 days before" />
-        <ComparisonTile label="Average order value" format="money" comparison={history.averageOrder30} against="vs the 30 days before" />
+        <ComparisonTile label="Sales" format="money" comparison={sales} against={against} />
+        <ComparisonTile label={ordersLabel} format="count" comparison={orders} against={against} />
+        <ComparisonTile label="Average order value" format="money" comparison={compare(average(sales.current, orders.current), average(sales.previous, orders.previous))} against={against} />
+        <ComparisonTile label="Average sales per day" format="money" comparison={compare(average(sales.current, range.days), average(sales.previous, range.days))} against={against} />
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[2fr_1fr]">
@@ -161,31 +179,36 @@ export function SalesAnalytics({ basePath, view, history, topProducts, ordersLab
             <div>
               <h3 id="sales-chart-heading" className="text-[16px] font-bold tracking-tight">Sales over time</h3>
               <p className="label mt-0.5 text-subtle">
-                {TREND_VIEWS[view].caption}
+                {GROUP_CAPTIONS[view]}, {period}
                 {chartForecast ? `, then a ${FORECAST_WEEKS}-week estimate` : ""}
               </p>
             </div>
-            <nav aria-label="Chart period" className="flex gap-1 rounded-xl bg-muted p-1">
-              {VIEW_ORDER.map((option) => (
-                <Link
-                  key={option}
-                  href={option === "weekly" ? basePath : `${basePath}?view=${option}`}
-                  scroll={false}
-                  aria-current={option === view ? "page" : undefined}
-                  className={`rounded-lg px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${option === view ? "bg-white text-fg shadow-sm" : "text-subtle hover:text-fg"}`}
-                >
-                  {TREND_VIEWS[option].label}
-                </Link>
-              ))}
-            </nav>
+            {views.length > 1 ? (
+              <nav aria-label="Group the chart by" className="flex gap-1 rounded-xl bg-muted p-1">
+                {views.map((option) => (
+                  <Link
+                    key={option}
+                    href={rangeHref(basePath, range, option)}
+                    aria-current={option === view ? "true" : undefined}
+                    className={`rounded-lg px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${option === view ? "bg-white text-fg shadow-sm" : "text-subtle hover:text-fg"}`}
+                  >
+                    {TREND_VIEWS[option].label}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
           </div>
+          {trend.values.length < 2 ? (
+            <p className="rounded-xl bg-muted p-6 text-center text-[14.5px] text-subtle">One day has no trend to draw. Choose a longer period to see sales over time.</p>
+          ) : (
           <LineChart
-            title={`Sales over time. ${TREND_VIEWS[view].caption}.`}
+            title={`Sales over time. ${GROUP_CAPTIONS[view]}, ${period}.`}
             labels={trend.labels}
             series={[{ name: "Sales", color: BRAND_BLUE, values: trend.values }]}
             forecast={chartForecast}
             currency={CURRENCY}
           />
+          )}
         </section>
 
         <div className="grid gap-4">
@@ -194,7 +217,7 @@ export function SalesAnalytics({ basePath, view, history, topProducts, ordersLab
       </div>
 
       <div className="mt-4">
-        <TopProductsPanel products={topProducts} />
+        <TopProductsPanel products={topProducts} period={period} />
       </div>
     </section>
   );

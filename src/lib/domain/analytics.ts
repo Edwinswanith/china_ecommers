@@ -6,6 +6,8 @@
  */
 
 export const STORE_TIME_ZONE = "Asia/Kolkata";
+/** The store time zone's fixed offset from UTC (India has no daylight saving). */
+export const STORE_UTC_OFFSET = "+05:30";
 export const DAYS_PER_WEEK = 7;
 export const FORECAST_WEEKS = 4;
 /** Fewer selling weeks than this and a trend line would be guesswork. */
@@ -23,6 +25,11 @@ const dayKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: STORE_TIME_ZON
 /** The store-local calendar day an instant falls on, e.g. "2026-11-05". */
 export function dayKeyOf(date: Date): string {
   return dayKeyFormat.format(date);
+}
+
+/** The instant a store-local day begins. */
+export function startOfDay(dayKey: string): Date {
+  return new Date(`${dayKey}T00:00:00${STORE_UTC_OFFSET}`);
 }
 
 const toUtc = (dayKey: string): number => Date.parse(`${dayKey}T00:00:00Z`);

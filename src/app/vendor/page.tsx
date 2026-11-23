@@ -5,27 +5,31 @@ import { PageHeader, StatTile } from "@/components/dashboard/shell";
 import { StockRunwayPanel } from "@/components/dashboard/stock-runway";
 import { VendorOrdersTable } from "@/components/dashboard/vendor-orders-table";
 import { requireVendor } from "@/lib/auth/guards";
-import { getSalesHistory, getStockRunway, getTopProducts } from "@/lib/data/analytics";
+import { getSalesHistory, getStockRunway, getTopProducts, HISTORY_DAYS } from "@/lib/data/analytics";
 import { getVendorStats, listVendorOrders } from "@/lib/data/vendor";
-import { parseTrendView } from "@/lib/domain/analytics";
+import { dayKeyOf } from "@/lib/domain/analytics";
+import { historyDaysFor, resolveRange, resolveView } from "@/lib/domain/date-range";
 import { OPEN_STATUSES } from "@/lib/domain/fulfillment";
 import { formatMoney } from "@/lib/domain/money";
 
 const OPEN_ORDERS_SHOWN = 8;
 
 interface VendorOverviewPageProps {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; range?: string; from?: string; to?: string }>;
 }
 
 export default async function VendorOverviewPage({ searchParams }: VendorOverviewPageProps) {
   const { vendor } = await requireVendor();
-  const view = parseTrendView((await searchParams).view);
+  const params = await searchParams;
+  const today = dayKeyOf(new Date());
+  const range = resolveRange(params, today);
+  const view = resolveView(params.view, range.days);
   const scope = { vendorId: vendor.id };
   const [stats, openOrders, history, topProducts, runway] = await Promise.all([
     getVendorStats(vendor.id),
     listVendorOrders(vendor.id, OPEN_STATUSES),
-    getSalesHistory(scope),
-    getTopProducts(scope),
+    getSalesHistory(scope, historyDaysFor(range, today, HISTORY_DAYS)),
+    getTopProducts(scope, range),
     getStockRunway(vendor.id),
   ]);
   const open = stats.byStatus.new + stats.byStatus.accepted + stats.byStatus.packed;
@@ -46,7 +50,7 @@ export default async function VendorOverviewPage({ searchParams }: VendorOvervie
         <VendorOrdersTable rows={openOrders.slice(0, OPEN_ORDERS_SHOWN)} emptyText="You are all caught up. New orders will appear here the moment a customer buys." />
       </section>
 
-      <SalesAnalytics basePath="/vendor" view={view} history={history} topProducts={topProducts} ordersLabel="Shipments" />
+      <SalesAnalytics basePath="/vendor" view={view} range={range} history={history} topProducts={topProducts} ordersLabel="Shipments" />
       <div className="mt-4">
         <StockRunwayPanel rows={runway} />
       </div>

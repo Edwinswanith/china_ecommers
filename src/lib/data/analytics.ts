@@ -3,14 +3,17 @@ import type { Document } from "mongodb";
 import { byId, getDb } from "@/lib/db/client";
 import { roundToWholeUnits } from "@/lib/domain/money";
 import {
+  addDays,
   dayKeyOf,
   fillDaily,
+  startOfDay,
   percentChange,
   STORE_TIME_ZONE,
   stockRunwayDays,
   sumWindow,
   type DailyValue,
 } from "@/lib/domain/analytics";
+import type { DaySpan } from "@/lib/domain/date-range";
 
 /** How much history the dashboards read. Enough for the monthly view. */
 export const HISTORY_DAYS = 365;
@@ -41,9 +44,9 @@ const dayKeyExpression = { $dateToString: { format: "%Y-%m-%d", date: "$createdA
  * Shipments that count as sales: not cancelled, on an order that was paid.
  * Every figure on the dashboards starts from this, so they always agree.
  */
-function soldShipments(scope: AnalyticsScope, since: Date): Document[] {
+function soldShipments(scope: AnalyticsScope, since: Date, before?: Date): Document[] {
   return [
-    { $match: { createdAt: { $gte: since }, status: { $ne: "cancelled" }, ...vendorCondition(scope) } },
+    { $match: { createdAt: { $gte: since, ...(before ? { $lt: before } : {}) }, status: { $ne: "cancelled" }, ...vendorCondition(scope) } },
     { $lookup: { from: "orders", localField: "orderId", foreignField: "_id", as: "order" } },
     { $match: { "order.paymentStatus": "paid", ...(scope.market ? { "order.marketCountry": scope.market } : {}) } },
   ];
@@ -71,11 +74,12 @@ export interface SalesHistory {
   readonly averageOrder30: PeriodComparison;
 }
 
-export async function getSalesHistory(scope: AnalyticsScope = {}, now: Date = new Date()): Promise<SalesHistory> {
+/** `historyDays` is how far back the daily series goes; pass more to report on an older period. */
+export async function getSalesHistory(scope: AnalyticsScope = {}, historyDays: number = HISTORY_DAYS, now: Date = new Date()): Promise<SalesHistory> {
   const db = await getDb();
   const endDay = dayKeyOf(now);
   // One extra day so the oldest store-local day is complete whatever the server's time zone.
-  const since = new Date(now.getTime() - (HISTORY_DAYS + 1) * DAY_MS);
+  const since = new Date(now.getTime() - (historyDays + 1) * DAY_MS);
 
   const rows = await db.vendorOrders
     .aggregate<{ _id: string; salesMinor: number; orderIds: string[] }>([
@@ -86,8 +90,8 @@ export async function getSalesHistory(scope: AnalyticsScope = {}, now: Date = ne
 
   const sales: DailyValue[] = rows.map((row) => ({ day: row._id, value: row.salesMinor }));
   const orders: DailyValue[] = rows.map((row) => ({ day: row._id, value: row.orderIds.length }));
-  const dailySales = fillDaily(sales, endDay, HISTORY_DAYS);
-  const dailyOrders = fillDaily(orders, endDay, HISTORY_DAYS);
+  const dailySales = fillDaily(sales, endDay, historyDays);
+  const dailyOrders = fillDaily(orders, endDay, historyDays);
 
   const sales30 = compare(sumWindow(dailySales, 30), sumWindow(dailySales, 30, 30));
   const orders30 = compare(sumWindow(dailyOrders, 30), sumWindow(dailyOrders, 30, 30));
@@ -143,13 +147,14 @@ export interface TopProduct {
   readonly salesMinor: number;
 }
 
-/** Best sellers by sales value over the last 30 days. */
-export async function getTopProducts(scope: AnalyticsScope = {}, now: Date = new Date()): Promise<TopProduct[]> {
+/** Best sellers by sales value: within `period` (whole store-local days), or over the last 30 days. */
+export async function getTopProducts(scope: AnalyticsScope = {}, period?: DaySpan, now: Date = new Date()): Promise<TopProduct[]> {
   const db = await getDb();
-  const since = new Date(now.getTime() - TOP_PRODUCT_DAYS * DAY_MS);
+  const since = period ? startOfDay(period.startDay) : new Date(now.getTime() - TOP_PRODUCT_DAYS * DAY_MS);
+  const before = period ? startOfDay(addDays(period.endDay, 1)) : undefined;
   const rows = await db.vendorOrders
     .aggregate<{ _id: string; name: string; units: number; salesMinor: number }>([
-      ...soldShipments(scope, since),
+      ...soldShipments(scope, since, before),
       { $lookup: { from: "order_items", localField: "_id", foreignField: "vendorOrderId", as: "item" } },
       { $unwind: "$item" },
       {

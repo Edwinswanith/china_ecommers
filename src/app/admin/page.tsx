@@ -6,11 +6,12 @@ import { AdminOrdersTable } from "@/components/dashboard/admin-orders-table";
 import { SalesAnalytics } from "@/components/dashboard/sales-analytics";
 import { PageHeader, StatTile } from "@/components/dashboard/shell";
 import { countryName } from "@/lib/config/markets";
-import { getFulfilmentSpeed, getSalesHistory, getTopProducts, getVendorSalesHistory } from "@/lib/data/analytics";
+import { getFulfilmentSpeed, getSalesHistory, getTopProducts, getVendorSalesHistory, HISTORY_DAYS } from "@/lib/data/analytics";
 import { getAdminOverview, listAllOrders, listVendorSales, salesByCountry } from "@/lib/data/admin";
 import { getAdminScope } from "@/lib/data/admin-scope";
 import type { FulfillmentStatus } from "@/lib/db/schema";
-import { parseTrendView } from "@/lib/domain/analytics";
+import { dayKeyOf } from "@/lib/domain/analytics";
+import { daysBetween, historyDaysFor, resolveRange, resolveView } from "@/lib/domain/date-range";
 import { FULFILLMENT_LABELS } from "@/lib/domain/fulfillment";
 import { formatMoney } from "@/lib/domain/money";
 
@@ -22,23 +23,24 @@ const PIPELINE: ReadonlyArray<{ status: FulfillmentStatus; className: string }> 
   { status: "delivered", className: "bg-ok text-white" },
 ];
 
-const VENDOR_TREND_DAYS = 84;
-
 interface AdminOverviewPageProps {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; range?: string; from?: string; to?: string }>;
 }
 
 export default async function AdminOverviewPage({ searchParams }: AdminOverviewPageProps) {
   await requireAdmin();
-  const view = parseTrendView((await searchParams).view);
+  const params = await searchParams;
+  const today = dayKeyOf(new Date());
+  const range = resolveRange(params, today);
+  const view = resolveView(params.view, range.days);
   const { resolved, label } = await getAdminScope();
   const [overview, vendorSales, recentOrders, history, topProducts, vendorTrend, speed] = await Promise.all([
     getAdminOverview(resolved),
     listVendorSales(resolved),
     listAllOrders(6, resolved),
-    getSalesHistory(resolved),
-    getTopProducts(resolved),
-    getVendorSalesHistory(VENDOR_TREND_DAYS, resolved),
+    getSalesHistory(resolved, historyDaysFor(range, today, HISTORY_DAYS)),
+    getTopProducts(resolved, range),
+    getVendorSalesHistory(daysBetween(range.startDay, today) + 1, resolved),
     getFulfilmentSpeed(resolved),
   ]);
   const countries = salesByCountry(vendorSales);
@@ -85,10 +87,10 @@ export default async function AdminOverviewPage({ searchParams }: AdminOverviewP
         )}
       </section>
 
-      <SalesAnalytics basePath="/admin" view={view} history={history} topProducts={topProducts} ordersLabel="Orders" />
+      <SalesAnalytics basePath="/admin" view={view} range={range} history={history} topProducts={topProducts} ordersLabel="Orders" />
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        <VendorTrendPanel vendors={vendorTrend} endDay={history.endDay} />
+        <VendorTrendPanel vendors={vendorTrend} seriesEndDay={today} range={range} view={view} />
         <FulfilmentSpeedPanel rows={speed} />
       </div>
 
