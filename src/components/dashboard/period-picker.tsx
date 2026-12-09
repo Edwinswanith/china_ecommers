@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PERIOD_ANCHOR, PRESET_LABELS, rangeHref, rangeLabel, resolveRange, type DateRange, type RangePreset } from "@/lib/domain/date-range";
 
 const PRESETS = Object.keys(PRESET_LABELS) as ReadonlyArray<Exclude<RangePreset, "custom">>;
-const dateInput = "h-9 rounded-lg border border-line bg-white px-2.5 text-[13.5px] font-medium focus:border-brand focus:outline-none";
+const dateInput = "h-9 rounded-lg border border-line bg-surface px-2.5 text-[13.5px] font-medium focus:border-brand focus:outline-none";
 
 interface PeriodPickerProps {
   /** Page the choices link back to, e.g. "/admin". */

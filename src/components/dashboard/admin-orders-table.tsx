@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/format";
 type Rows = Awaited<ReturnType<typeof listAllOrders>>;
 
 export function AdminOrdersTable({ rows }: { rows: Rows }) {
-  if (rows.length === 0) return <p className="rounded-2xl border border-line bg-white p-10 text-center text-subtle">No orders match this view.</p>;
+  if (rows.length === 0) return <p className="rounded-2xl border border-line bg-surface p-10 text-center text-subtle">No orders match this view.</p>;
   return (
     <div className="panel overflow-x-auto">
       <table className="data-table">

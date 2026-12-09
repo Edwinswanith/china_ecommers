@@ -27,11 +27,14 @@ interface CatalogueViewProps {
   query?: string;
   /** Path the sort control submits to. */
   basePath: string;
+  /** Top sellers, labelled on their cards. */
+  bestsellers?: ReadonlySet<string>;
 }
 
 const FIRST_ROW = 4;
 
-export function CatalogueView({ title, intro, products, categories, activeCategory, sort, query, basePath }: CatalogueViewProps) {
+export function CatalogueView({ title, intro, products, categories, activeCategory, sort, query, basePath, bestsellers }: CatalogueViewProps) {
+  const badgeFor = (id: string): string | undefined => (bestsellers?.has(id) ? "Bestseller" : undefined);
   return (
     <div className="shell py-8 md:py-10">
       <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-[13.5px] text-subtle">
@@ -53,8 +56,8 @@ export function CatalogueView({ title, intro, products, categories, activeCatego
         <p className="mt-2 max-w-2xl text-[16px] text-subtle">{intro}</p>
       </header>
 
-      <div className="mt-6 flex flex-col gap-4 border-y border-line py-4 lg:flex-row lg:items-center lg:justify-between">
-        <nav aria-label="Categories" className="flex flex-wrap gap-2">
+      <div className="mt-5 flex flex-col gap-3 border-y border-line py-3 sm:mt-6 sm:gap-4 sm:py-4 lg:flex-row lg:items-center lg:justify-between">
+        <nav aria-label="Categories" className="-mx-4 flex gap-2 overflow-x-auto px-4 [&>*]:shrink-0 [&>*]:whitespace-nowrap [scrollbar-width:none] max-sm:pr-12 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <Link href="/products" className={`chip ${!activeCategory ? "chip-active" : ""}`} aria-current={!activeCategory ? "page" : undefined}>All</Link>
           {categories.map((c) => (
             <Link key={c.id} href={`/collections/${c.slug}`} className={`chip ${activeCategory === c.slug ? "chip-active" : ""}`} aria-current={activeCategory === c.slug ? "page" : undefined}>
@@ -72,19 +75,19 @@ export function CatalogueView({ title, intro, products, categories, activeCatego
 
       {products.length === 0 ? (
         <div className="mt-8 rounded-2xl bg-muted px-6 py-16 text-center">
-          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-white text-subtle shadow-sm"><SearchX size={24} aria-hidden="true" /></span>
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-surface text-subtle shadow-sm"><SearchX size={24} aria-hidden="true" /></span>
           <p className="mt-4 text-xl font-semibold tracking-tight">No products found</p>
           <p className="mt-1.5 text-subtle">{query ? "Try a different word, or browse everything we have." : "New products are added every week."}</p>
           <Link href="/products" className="btn btn-primary mt-6">Browse all products</Link>
         </div>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((product, index) =>
             // The first row is on screen straight away, so it is shown without waiting for an animation.
             index < FIRST_ROW ? (
-              <ProductCard key={product.id} product={product} priority />
+              <ProductCard key={product.id} product={product} priority badge={badgeFor(product.id)} />
             ) : (
-              <Reveal key={product.id} delay={(index % FIRST_ROW) * 70} className="h-full"><ProductCard product={product} /></Reveal>
+              <Reveal key={product.id} delay={(index % FIRST_ROW) * 70} className="h-full"><ProductCard product={product} badge={badgeFor(product.id)} /></Reveal>
             ),
           )}
         </div>

@@ -253,3 +253,17 @@ export async function getFulfilmentSpeed(scope: AnalyticsScope = {}, now: Date =
     }))
     .sort((a, b) => (b.hoursToShip ?? 0) - (a.hoursToShip ?? 0));
 }
+
+/** Units sold per product across the whole store over the last `days` days (paid, not cancelled). */
+export async function getUnitsSoldByProduct(days: number, now: Date = new Date()): Promise<Map<string, number>> {
+  const db = await getDb();
+  const rows = await db.vendorOrders
+    .aggregate<{ _id: string; units: number }>([
+      ...soldShipments({}, new Date(now.getTime() - days * DAY_MS)),
+      { $lookup: { from: "order_items", localField: "_id", foreignField: "vendorOrderId", as: "item" } },
+      { $unwind: "$item" },
+      { $group: { _id: "$item.productId", units: { $sum: "$item.quantity" } } },
+    ])
+    .toArray();
+  return new Map(rows.map((row) => [row._id, row.units]));
+}

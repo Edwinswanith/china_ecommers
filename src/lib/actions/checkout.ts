@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { rememberGuestOrder } from "@/lib/auth/guest-orders";
 import { getSession } from "@/lib/auth/session";
 import { DEFAULT_MARKET } from "@/lib/config/markets";
 import { getProductsByIds, type ProductListing } from "@/lib/data/catalog";
@@ -8,7 +9,8 @@ import { getDb } from "@/lib/db/client";
 import { insertOrder, OutOfStockError } from "@/lib/db/order-writer";
 import { buildOrderDraft, type PricedProduct } from "@/lib/domain/cart";
 import { charge } from "@/lib/payments";
-import { addressSchema, cartLinesSchema } from "@/lib/validation/schemas";
+import { clientAddress, isRateLimited } from "@/lib/rate-limit";
+import { addressSchema, cartLinesSchema, guestContactSchema } from "@/lib/validation/schemas";
 
 export interface CartProduct {
   readonly id: string;
@@ -55,10 +57,30 @@ export type PlaceOrderResult =
   | { readonly ok: true; readonly orderId: string }
   | { readonly ok: false; readonly errors: readonly string[]; readonly fieldErrors?: Readonly<Record<string, string>> };
 
+/** Generous for real shoppers, tight enough to stop scripted order spam. */
+const ORDERS_PER_WINDOW = 10;
+const ORDER_WINDOW_MS = 10 * 60 * 1000;
+const TOO_MANY_ORDERS = "Too many orders from this connection in a few minutes. Please wait a little and try again.";
+
+/**
+ * Place an order from a customer account, or as a guest. A guest gives an
+ * email for order updates, and this device remembers the order for them.
+ */
 export async function placeOrderAction(rawLines: unknown, rawAddress: unknown): Promise<PlaceOrderResult> {
   const session = await getSession();
-  if (!session) return { ok: false, errors: ["Please sign in to place your order."] };
-  if (session.role !== "customer") return { ok: false, errors: ["Vendor and admin accounts cannot place orders. Sign in with a customer account."] };
+  if (session && session.role !== "customer") return { ok: false, errors: ["Vendor and admin accounts cannot place orders. Sign in with a customer account."] };
+
+  let guestEmail: string | null = null;
+  if (!session) {
+    const contact = guestContactSchema.safeParse(rawAddress);
+    if (!contact.success) return { ok: false, errors: ["Please check your email address."], fieldErrors: { email: contact.error.issues[0]?.message ?? "Enter a valid email address." } };
+    guestEmail = contact.data.email;
+  }
+  const limited = await Promise.all([
+    isRateLimited(`checkout:ip:${await clientAddress()}`, ORDERS_PER_WINDOW, ORDER_WINDOW_MS),
+    isRateLimited(`checkout:buyer:${session?.userId ?? guestEmail}`, ORDERS_PER_WINDOW, ORDER_WINDOW_MS),
+  ]);
+  if (limited.some(Boolean)) return { ok: false, errors: [TOO_MANY_ORDERS] };
 
   const lines = cartLinesSchema.safeParse(rawLines);
   if (!lines.success) return { ok: false, errors: ["Your cart could not be read. Please refresh and try again."] };
@@ -73,15 +95,17 @@ export async function placeOrderAction(rawLines: unknown, rawAddress: unknown): 
   if (!result.ok) return { ok: false, errors: result.errors };
 
   try {
-    const payment = await charge({ amountMinor: result.draft.totalMinor, currency: result.draft.currency, customerId: session.userId });
+    const payment = await charge({ amountMinor: result.draft.totalMinor, currency: result.draft.currency, customerId: session?.userId ?? null });
     if (payment.status === "failed") return { ok: false, errors: ["Payment was declined. Please try another method."] };
     const order = await insertOrder(await getDb(), {
-      customerId: session.userId,
+      customerId: session?.userId ?? null,
+      guestEmail,
       marketCountry: DEFAULT_MARKET.code,
       draft: result.draft,
       shippingAddress: { ...address.data, country: DEFAULT_MARKET.code },
       payment,
     });
+    if (!session) await rememberGuestOrder(order.id);
     revalidatePath("/", "layout");
     return { ok: true, orderId: order.id };
   } catch (error: unknown) {

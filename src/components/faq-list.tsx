@@ -3,7 +3,7 @@ import type { Faq } from "@/lib/config/faq";
 
 export function FaqList({ faqs }: { faqs: readonly Faq[] }) {
   return (
-    <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white">
+    <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
       {faqs.map((faq) => (
         <details key={faq.q} className="faq group">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-6 px-5 py-4 transition-colors hover:bg-muted [&::-webkit-details-marker]:hidden">

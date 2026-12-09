@@ -27,6 +27,9 @@ interface SalesTotals {
 
 const NO_SALES: SalesTotals = { total: 0, count: 0, paid: 0, customers: 0 };
 const isPaid = (field: string) => ({ $eq: [field, "paid"] });
+/** One key per buyer: their account, or a guest's email. */
+const CUSTOMER_KEY = { $ifNull: ["$customerId", "$guestEmail"] };
+
 const countCustomers = { $project: { total: 1, count: 1, paid: 1, customers: { $size: "$customers" } } };
 
 /** Whole-order totals, for every vendor country. */
@@ -40,7 +43,7 @@ async function orderTotals(db: Db, market: string | null): Promise<SalesTotals> 
           total: { $sum: { $cond: [isPaid("$paymentStatus"), "$totalMinor", 0] } },
           count: { $sum: 1 },
           paid: { $sum: { $cond: [isPaid("$paymentStatus"), 1, 0] } },
-          customers: { $addToSet: "$customerId" },
+          customers: { $addToSet: CUSTOMER_KEY },
         },
       },
       countCustomers,
@@ -65,7 +68,7 @@ async function shipmentTotals(db: Db, scope: ResolvedScope): Promise<SalesTotals
           _id: "$orderId",
           paid: { $max: { $cond: [isPaid("$order.paymentStatus"), 1, 0] } },
           salesMinor: { $sum: { $cond: [{ $ne: ["$status", "cancelled"] }, "$subtotalMinor", 0] } },
-          customerId: { $first: "$order.customerId" },
+          customerId: { $first: { $ifNull: ["$order.customerId", "$order.guestEmail"] } },
         },
       },
       {
@@ -201,6 +204,16 @@ export function salesByCountry(rows: readonly VendorSalesRow[]): CountrySalesRow
 
 const UNKNOWN_CUSTOMER = { name: "Deleted account", email: "" } as const;
 
+/** Who placed an order: their account, or the guest's own name and email. */
+function describeCustomer(
+  order: Pick<Order, "customerId" | "guestEmail" | "shippingAddress">,
+  account: { name: string; email: string } | undefined,
+): { name: string; email: string } {
+  if (account) return { name: account.name, email: account.email };
+  if (!order.customerId && order.guestEmail) return { name: `${order.shippingAddress.fullName} (guest)`, email: order.guestEmail };
+  return UNKNOWN_CUSTOMER;
+}
+
 /**
  * Latest orders. With a vendor country selected, an order appears if any of
  * its shipments come from that country, and only that part of it is shown.
@@ -215,7 +228,7 @@ export async function listAllOrders(limit = 200, scope: ResolvedScope = UNSCOPED
   const orders = (await db.orders.find(filter).sort({ createdAt: -1 }).limit(limit).toArray()).map((doc) => fromDoc<Order>(doc));
   const orderIds = orders.map((o) => o.id);
   const [customers, shipmentDocs, itemDocs] = await Promise.all([
-    byId(db.users, orders.map((o) => o.customerId)),
+    byId(db.users, orders.flatMap((o) => (o.customerId ? [o.customerId] : []))),
     db.vendorOrders.find({ orderId: { $in: orderIds } }).sort({ createdAt: 1, _id: 1 }).toArray(),
     db.orderItems.find({ orderId: { $in: orderIds } }, { projection: { orderId: 1, vendorOrderId: 1, quantity: 1 } }).toArray(),
   ]);
@@ -224,12 +237,12 @@ export async function listAllOrders(limit = 200, scope: ResolvedScope = UNSCOPED
   const items = groupBy(itemDocs, (i) => i.orderId);
   const vendorIds = scope.vendorIds ? new Set(scope.vendorIds) : null;
   return orders.map((order) => {
-    const customer = customers.get(order.customerId);
+    const customer = order.customerId ? customers.get(order.customerId) : undefined;
     const scoped = scopeOrderShipments(shipments.get(order.id) ?? [], vendorIds, order.totalMinor);
     const shownShipmentIds = new Set(scoped.shipments.map((s) => s.id));
     return {
       ...order,
-      customer: customer ? { name: customer.name, email: customer.email } : UNKNOWN_CUSTOMER,
+      customer: describeCustomer(order, customer),
       vendorOrders: scoped.shipments.map((s) => ({ ...s, vendor: { name: vendors.get(s.vendorId)?.name ?? "Vendor" } })),
       items: (items.get(order.id) ?? []).filter((i) => shownShipmentIds.has(i.vendorOrderId)).map((i) => ({ quantity: i.quantity })),
       /** The value shown for this order: only the selected vendors' part when `partial`. */
@@ -245,7 +258,7 @@ export async function getOrderForAdmin(orderId: string) {
   if (!orderDoc) return null;
   const shipments = (await db.vendorOrders.find({ orderId }).sort({ createdAt: 1, _id: 1 }).toArray()).map((doc) => fromDoc<VendorOrder>(doc));
   const [customer, vendors, itemDocs, eventDocs] = await Promise.all([
-    db.users.findOne({ _id: orderDoc.customerId }),
+    orderDoc.customerId ? db.users.findOne({ _id: orderDoc.customerId }) : Promise.resolve(null),
     byId(db.vendors, shipments.map((s) => s.vendorId)),
     db.orderItems.find({ orderId }).toArray(),
     db.fulfillmentEvents.find({ vendorOrderId: { $in: shipments.map((s) => s.id) } }).sort({ createdAt: 1 }).toArray(),
@@ -254,7 +267,7 @@ export async function getOrderForAdmin(orderId: string) {
   const events = groupBy(eventDocs.map((doc) => fromDoc<FulfillmentEvent>(doc)), (e) => e.vendorOrderId);
   return {
     ...fromDoc<Order>(orderDoc),
-    customer: customer ? { name: customer.name, email: customer.email } : UNKNOWN_CUSTOMER,
+    customer: describeCustomer(fromDoc<Order>(orderDoc), customer ? { name: customer.name, email: customer.email } : undefined),
     vendorOrders: shipments.map((shipment) => {
       const vendor = vendors.get(shipment.vendorId);
       return {

@@ -1,14 +1,14 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { claimGuestOrders } from "@/lib/auth/guest-orders";
 import { homeForRole, safeNextPath } from "@/lib/auth/paths";
 import { createSession, destroySession } from "@/lib/auth/session";
 import { getDb, isDuplicateKeyError, newId, withTransaction, type Db, type Tx } from "@/lib/db/client";
 import type { User, UserRole } from "@/lib/db/schema";
 import { slugify, zodFormState, type FormState } from "@/lib/form-state";
-import { isRateLimited } from "@/lib/rate-limit";
+import { clientAddress, isRateLimited } from "@/lib/rate-limit";
 import { loginSchema, registerSchema, vendorRegisterSchema } from "@/lib/validation/schemas";
 
 const ATTEMPTS = 8;
@@ -19,9 +19,10 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
 /** Limited per client address and, separately, per email, so a spoofed forwarding header cannot reset the count. */
 async function tooManyAttempts(scope: string, email: string): Promise<boolean> {
-  const forwarded = (await headers()).get("x-forwarded-for") ?? "local";
-  const byClient = isRateLimited(`${scope}:ip:${forwarded.split(",")[0].trim()}`, ATTEMPTS * 5, WINDOW_MS);
-  const byEmail = isRateLimited(`${scope}:email:${email}`, ATTEMPTS, WINDOW_MS);
+  const [byClient, byEmail] = await Promise.all([
+    isRateLimited(`${scope}:ip:${await clientAddress()}`, ATTEMPTS * 5, WINDOW_MS),
+    isRateLimited(`${scope}:email:${email}`, ATTEMPTS, WINDOW_MS),
+  ]);
   return byClient || byEmail;
 }
 
@@ -59,6 +60,7 @@ export async function loginAction(_prev: FormState, formData: FormData): Promise
   if (!user || !valid) return { ok: false, message: "Email or password is incorrect." };
 
   await createSession({ userId: user._id, role: user.role, name: user.name, email: user.email });
+  if (user.role === "customer") await claimGuestOrders(user._id);
   const next = formData.get("next");
   redirect(safeNextPath(typeof next === "string" ? next : null, homeForRole(user.role)));
 }
@@ -78,6 +80,7 @@ export async function registerAction(_prev: FormState, formData: FormData): Prom
   const user = await insertUser(db, { name, email, passwordHash, role: "customer" });
   if (!user) return EMAIL_TAKEN;
   await createSession({ userId: user.id, role: user.role, name: user.name, email: user.email });
+  await claimGuestOrders(user.id);
   const next = formData.get("next");
   redirect(safeNextPath(typeof next === "string" ? next : null, "/"));
 }

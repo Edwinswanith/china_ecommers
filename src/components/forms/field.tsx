@@ -51,7 +51,9 @@ function useFieldCheck(label: string, serverError: string | undefined): FieldChe
   const [dismissedError, setDismissedError] = useState<string | undefined>(undefined);
 
   const check = (element: FieldElement): void => {
-    const ok = element.checkValidity();
+    // Read `validity` rather than calling checkValidity(): that fires an "invalid" event, whose
+    // handler below pulls focus back here, trapping the user in any field they leave unfinished.
+    const ok = element.validity.valid;
     setProblem(ok ? null : describeProblem(element, label));
     setValid(ok && element.value.trim() !== "" && !("readOnly" in element && element.readOnly));
   };
@@ -97,7 +99,7 @@ const describedBy = (name: string, message?: string, hint?: string): string | un
 
 function ValidTick({ className }: { className: string }) {
   return (
-    <span className={`animate-pop pointer-events-none absolute grid h-5 w-5 place-items-center rounded-full bg-ok text-white ${className}`} aria-hidden="true">
+    <span className={`animate-pop pointer-events-none absolute grid h-5 w-5 place-items-center rounded-full bg-ok text-on-ok ${className}`} aria-hidden="true">
       <Check size={12} strokeWidth={3.5} />
     </span>
   );

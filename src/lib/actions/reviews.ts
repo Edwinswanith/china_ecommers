@@ -2,15 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth/session";
+import { isRateLimited } from "@/lib/rate-limit";
 import { getReviewContext } from "@/lib/data/orders";
 import { getDb, newId, withTransaction } from "@/lib/db/client";
 import { findReviewablePurchase, REVIEW_BLOCK_MESSAGES } from "@/lib/domain/reviews";
 import { zodFormState, type FormState } from "@/lib/form-state";
 import { reviewSchema } from "@/lib/validation/schemas";
 
+const REVIEWS_PER_HOUR = 10;
+const HOUR_MS = 60 * 60 * 1000;
+
 export async function submitReviewAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await getSession();
   if (!session) return { ok: false, message: "Sign in to write a review." };
+  if (await isRateLimited(`review:user:${session.userId}`, REVIEWS_PER_HOUR, HOUR_MS)) {
+    return { ok: false, message: "You have sent a lot of reviews in a short time. Please try again in an hour." };
+  }
 
   const parsed = reviewSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return zodFormState(parsed.error);

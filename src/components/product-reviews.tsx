@@ -65,7 +65,7 @@ export function ProductReviews({ product, reviews }: ProductReviewsProps) {
         {reviews.length === 0 ? (
           <div className="grid place-items-center rounded-2xl bg-muted px-6 py-14 text-center">
             <div>
-              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-white text-subtle shadow-sm"><MessageSquareText size={21} aria-hidden="true" /></span>
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-surface text-subtle shadow-sm"><MessageSquareText size={21} aria-hidden="true" /></span>
               <p className="mt-3 font-semibold">Be the first to review this product</p>
               <p className="mt-1 text-[14.5px] text-subtle">Order {product.name} and share what you think once it arrives.</p>
             </div>

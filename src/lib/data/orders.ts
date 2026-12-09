@@ -4,9 +4,15 @@ import type { FulfillmentEvent, Order, OrderItem, VendorOrder } from "@/lib/db/s
 import type { PurchaseRecord } from "@/lib/domain/reviews";
 import { groupBy } from "./group";
 
-export async function listOrdersForCustomer(customerId: string) {
+/** A customer's orders, or the guest orders placed on this device. */
+export async function listOrdersForViewer(viewer: OrderViewer) {
   const db = await getDb();
-  const orders = (await db.orders.find({ customerId }).sort({ createdAt: -1 }).toArray()).map((doc) => fromDoc<Order>(doc));
+  const owners = [
+    ...(viewer.customerId ? [{ customerId: viewer.customerId }] : []),
+    ...(viewer.guestOrderIds.length > 0 ? [{ _id: { $in: [...viewer.guestOrderIds] }, customerId: null }] : []),
+  ];
+  if (owners.length === 0) return [];
+  const orders = (await db.orders.find({ $or: owners }).sort({ createdAt: -1 }).toArray()).map((doc) => fromDoc<Order>(doc));
   const orderIds = orders.map((o) => o.id);
   const [shipmentDocs, itemDocs] = await Promise.all([
     db.vendorOrders.find({ orderId: { $in: orderIds } }).sort({ createdAt: 1, _id: 1 }).toArray(),
@@ -21,9 +27,21 @@ export async function listOrdersForCustomer(customerId: string) {
   }));
 }
 
-export async function getOrderForCustomer(orderId: string, customerId: string) {
+/** Who is looking: a signed-in customer, and/or the guest orders this device placed. */
+export interface OrderViewer {
+  readonly customerId: string | null;
+  readonly guestOrderIds: readonly string[];
+}
+
+/** An order, only if it belongs to this customer or was placed as a guest on this device. */
+export async function getOrderForViewer(orderId: string, viewer: OrderViewer) {
   const db = await getDb();
-  const orderDoc = await db.orders.findOne({ _id: orderId, customerId });
+  const owners = [
+    ...(viewer.customerId ? [{ _id: orderId, customerId: viewer.customerId }] : []),
+    ...(viewer.guestOrderIds.includes(orderId) ? [{ _id: orderId, customerId: null }] : []),
+  ];
+  if (owners.length === 0) return null;
+  const orderDoc = await db.orders.findOne({ $or: owners });
   if (!orderDoc) return null;
   const shipments = (await db.vendorOrders.find({ orderId }).sort({ createdAt: 1, _id: 1 }).toArray()).map((doc) => fromDoc<VendorOrder>(doc));
   const shipmentIds = shipments.map((s) => s.id);
@@ -50,7 +68,7 @@ export async function getOrderForCustomer(orderId: string, customerId: string) {
   };
 }
 
-export type CustomerOrder = NonNullable<Awaited<ReturnType<typeof getOrderForCustomer>>>;
+export type CustomerOrder = NonNullable<Awaited<ReturnType<typeof getOrderForViewer>>>;
 
 /** Everything needed to decide whether this user may review this product. */
 export async function getReviewContext(

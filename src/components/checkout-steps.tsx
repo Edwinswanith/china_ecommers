@@ -12,7 +12,7 @@ export function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
         const active = step === current;
         return (
           <li key={label} className="flex items-center gap-2 sm:gap-3" aria-current={active ? "step" : undefined}>
-            <span className={`num grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12.5px] font-bold transition-colors ${done ? "bg-ok text-white" : active ? "bg-brand text-white" : "bg-muted text-subtle"}`}>
+            <span className={`num grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12.5px] font-bold transition-colors ${done ? "bg-ok text-on-ok" : active ? "bg-brand text-on-brand" : "bg-muted text-subtle"}`}>
               {done ? <Check size={14} strokeWidth={3} aria-hidden="true" /> : step}
             </span>
             <span className={`${active ? "text-fg" : "text-subtle"} ${active ? "" : "hidden sm:inline"}`}>{label}</span>

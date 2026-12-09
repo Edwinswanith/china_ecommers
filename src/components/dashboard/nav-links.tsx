@@ -33,7 +33,7 @@ export function NavLinks({ items }: { items: readonly NavItem[] }) {
           >
             <Icon size={18} aria-hidden="true" />
             {item.label}
-            {item.count ? <span className="num ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11.5px] font-bold text-white">{item.count}</span> : null}
+            {item.count ? <span className="num ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11.5px] font-bold text-on-brand">{item.count}</span> : null}
           </Link>
         );
       })}

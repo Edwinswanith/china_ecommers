@@ -10,7 +10,9 @@ export interface PaymentResult {
 }
 
 export interface NewOrderInput {
-  readonly customerId: string;
+  readonly customerId: string | null;
+  /** Contact email when there is no account. */
+  readonly guestEmail?: string | null;
   readonly marketCountry: string;
   readonly draft: OrderDraft;
   readonly shippingAddress: ShippingAddress;
@@ -55,6 +57,7 @@ export async function insertOrder(db: Db, input: NewOrderInput): Promise<Created
         _id: orderId,
         number,
         customerId: input.customerId,
+        guestEmail: input.guestEmail ?? null,
         marketCountry: input.marketCountry,
         currency: draft.currency,
         subtotalMinor: draft.subtotalMinor,

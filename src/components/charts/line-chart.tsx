@@ -208,7 +208,7 @@ export function LineChart({ title, labels, series, forecast, currency, height = 
 
       {active !== null ? (
         <div
-          className="pointer-events-none absolute top-1 z-10 w-max max-w-[220px] -translate-x-1/2 rounded-xl border border-line bg-white px-3 py-2 text-[13px] shadow-[var(--shadow-lift)]"
+          className="pointer-events-none absolute top-1 z-10 w-max max-w-[220px] -translate-x-1/2 rounded-xl border border-line bg-surface px-3 py-2 text-[13px] shadow-[var(--shadow-lift)]"
           style={{ left: tooltipLeft }}
           role="status"
         >

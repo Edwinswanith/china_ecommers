@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 
 interface ErrorProps {
@@ -17,7 +18,10 @@ export default function GlobalError({ error, reset }: ErrorProps) {
         <p className="label text-brand">Error</p>
         <h1 className="display mt-3 text-3xl md:text-4xl">Something went wrong</h1>
         <p className="mt-5 text-lg text-subtle">The page hit an unexpected error. Your cart and orders are safe.</p>
-        <button type="button" onClick={reset} className="btn btn-primary mt-8">Try again</button>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={reset} className="btn btn-primary">Try again</button>
+          <Link href="/" className="btn btn-ghost">Go to the store</Link>
+        </div>
       </div>
     </main>
   );

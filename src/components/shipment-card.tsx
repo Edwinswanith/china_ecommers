@@ -28,7 +28,7 @@ export function ShipmentCard({ index, total, currency, shipment }: ShipmentCardP
   const hasPackage = shipment.packageCount !== null && shipment.weightGrams !== null;
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-white shadow-[var(--shadow-card)]" aria-label={`Delivery ${index + 1} from ${shipment.vendor.name}`}>
+    <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-card)]" aria-label={`Delivery ${index + 1} from ${shipment.vendor.name}`}>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div>
           <p className="text-[13px] text-subtle">
@@ -59,7 +59,7 @@ export function ShipmentCard({ index, total, currency, shipment }: ShipmentCardP
       </ul>
 
       <div className="grid gap-px border-t border-line bg-line sm:grid-cols-2">
-        <div className="space-y-5 bg-white p-5">
+        <div className="space-y-5 bg-surface p-5">
           <div>
             <h4 className="text-[13px] font-semibold text-subtle">Tracking</h4>
             {shipment.trackingNumber ? (
@@ -81,7 +81,7 @@ export function ShipmentCard({ index, total, currency, shipment }: ShipmentCardP
             )}
           </div>
         </div>
-        <div className="bg-white p-5">
+        <div className="bg-surface p-5">
           <h4 className="text-[13px] font-semibold text-subtle">Updates</h4>
           <ol className="mt-3 space-y-3">
             {events.map((event, i) => (

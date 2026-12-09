@@ -7,6 +7,7 @@ import type {
   Order,
   OrderItem,
   Product,
+  RateLimitWindow,
   Review,
   User,
   Vendor,
@@ -29,6 +30,7 @@ export interface Db {
   readonly fulfillmentEvents: Collection<Doc<FulfillmentEvent>>;
   readonly reviews: Collection<Doc<Review>>;
   readonly media: Collection<Doc<MediaFile>>;
+  readonly rateLimits: Collection<Doc<RateLimitWindow>>;
 }
 
 export type Tx = ClientSession;
@@ -76,6 +78,7 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.fulfillmentEvents.createIndex({ vendorOrderId: 1, createdAt: 1 }),
     db.reviews.createIndex({ productId: 1, userId: 1 }, { unique: true }),
     db.reviews.createIndex({ productId: 1, createdAt: -1 }),
+    db.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]);
 }
 
@@ -96,6 +99,7 @@ async function connect(): Promise<Db> {
     fulfillmentEvents: database.collection("fulfillment_events"),
     reviews: database.collection("reviews"),
     media: database.collection("media"),
+    rateLimits: database.collection("rate_limits"),
   };
   await ensureIndexes(db);
   return db;

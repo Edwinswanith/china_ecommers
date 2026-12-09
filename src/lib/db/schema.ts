@@ -108,7 +108,10 @@ export interface Order {
   id: string;
   /** Unique, customer-facing, e.g. CS-7K2M9QXA. */
   number: string;
-  customerId: string;
+  /** Null for a guest order until the shopper signs in on the device that placed it. */
+  customerId: string | null;
+  /** Contact email for a guest order. Absent on orders placed from an account. */
+  guestEmail?: string | null;
   marketCountry: string;
   currency: string;
   subtotalMinor: number;
@@ -160,6 +163,14 @@ export interface FulfillmentEvent {
   status: FulfillmentStatus;
   note: string | null;
   createdAt: Date;
+}
+
+/** One rate-limit window. MongoDB deletes it once `expiresAt` has passed. */
+export interface RateLimitWindow {
+  /** The thing being limited, e.g. "login:ip:203.0.113.7". */
+  id: string;
+  count: number;
+  expiresAt: Date;
 }
 
 export interface Review {

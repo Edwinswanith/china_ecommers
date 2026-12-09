@@ -2,7 +2,7 @@
 
 import { ArrowRight, Info, Lock, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { countryName } from "@/lib/config/markets";
 import { MAX_QUANTITY_PER_LINE } from "@/lib/domain/cart";
 import { ProductImage } from "../product-image";
@@ -14,11 +14,46 @@ import { useCartProducts } from "./use-cart-products";
 /** Matches the row-leave animation in globals.css. */
 const REMOVE_ANIMATION_MS = 300;
 
+/**
+ * True while the element (or the site footer) is on screen. Checked on scroll
+ * rather than with an observer, which can miss fast jumps past the element.
+ */
+function useOnScreen(ref: RefObject<HTMLElement | null>, enabled: boolean): boolean {
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    if (!enabled) return;
+    let frame = 0;
+    const visible = (element: Element | null): boolean => {
+      if (!element) return false;
+      const box = element.getBoundingClientRect();
+      return box.top < window.innerHeight && box.bottom > 0;
+    };
+    const check = (): void => {
+      frame = 0;
+      setOnScreen(visible(ref.current) || visible(document.querySelector("footer")));
+    };
+    const onScroll = (): void => {
+      if (frame === 0) frame = requestAnimationFrame(check);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [ref, enabled]);
+  return onScreen;
+}
+
 const stepper = "grid h-9 w-9 place-items-center transition-colors hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent";
 
 export function CartView() {
   const data = useCartProducts();
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(new Set());
+  const summary = useRef<HTMLDivElement>(null);
+  const summaryOnScreen = useOnScreen(summary, data.rows.length > 0);
 
   /** Slide the row away, then take it out of the cart and offer to put it back. */
   const removeLine = (productId: string, name: string, quantity: number): void => {
@@ -38,7 +73,7 @@ export function CartView() {
   if (data.lineCount === 0) {
     return (
       <div className="rounded-3xl bg-muted px-6 py-16 text-center">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-white text-subtle shadow-sm"><ShoppingBag size={26} aria-hidden="true" /></span>
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface text-subtle shadow-sm"><ShoppingBag size={26} aria-hidden="true" /></span>
         <p className="mt-5 text-xl font-semibold tracking-tight">Your cart is empty</p>
         <p className="mt-1.5 text-subtle">Find something you like and it will show up here.</p>
         <Link href="/products" className="btn btn-primary btn-lg mt-7">Start shopping <ArrowRight size={18} aria-hidden="true" /></Link>
@@ -66,7 +101,7 @@ export function CartView() {
           const max = Math.min(product.stock, MAX_QUANTITY_PER_LINE);
           const short = product.stock < line.quantity;
           return (
-            <li key={product.id} className={`${leaving.has(product.id) ? "row-leave" : "animate-fade"} mb-4 flex gap-3 rounded-2xl border border-line bg-white p-4 sm:gap-5`}>
+            <li key={product.id} className={`${leaving.has(product.id) ? "row-leave" : "animate-fade"} mb-4 flex gap-3 rounded-2xl border border-line bg-surface p-4 sm:gap-5`}>
               <Link href={`/products/${product.slug}`} className="w-20 shrink-0 self-start overflow-hidden rounded-xl sm:w-28">
                 <ProductImage src={product.image} alt={product.name} sizes="112px" />
               </Link>
@@ -99,7 +134,7 @@ export function CartView() {
         })}
       </ul>
 
-      <aside className="h-fit rounded-2xl border border-line bg-white p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto" aria-label="Order summary">
+      <aside className="h-fit rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto" aria-label="Order summary">
         <h2 className="text-[18px] font-bold tracking-tight">Order summary</h2>
         <dl className="mt-5 space-y-3 text-[15px]">
           <div className="flex justify-between"><dt className="text-subtle">Items ({units})</dt><dd className="num font-medium"><AnimatedNumber value={data.subtotalMinor} format="money" currency={data.currency} /></dd></div>
@@ -112,14 +147,35 @@ export function CartView() {
             Your items come from {vendorCount} sellers, so they will arrive in {vendorCount} separate deliveries.
           </p>
         ) : null}
-        {blocked ? (
-          <button className="btn btn-primary btn-lg mt-6 w-full" disabled>Update your cart to continue</button>
-        ) : (
-          <Link href="/checkout" className="btn btn-primary btn-lg mt-6 w-full">Proceed to checkout <ArrowRight size={18} aria-hidden="true" /></Link>
-        )}
+        <div ref={summary} className="mt-6">
+          {blocked ? (
+            <button className="btn btn-primary btn-lg w-full" disabled>Update your cart to continue</button>
+          ) : (
+            <Link href="/checkout" className="btn btn-primary btn-lg w-full">Proceed to checkout <ArrowRight size={18} aria-hidden="true" /></Link>
+          )}
+        </div>
         <p className="mt-3 flex items-center justify-center gap-1.5 text-[13px] text-subtle"><Lock size={13} aria-hidden="true" /> Secure checkout</p>
         <Link href="/products" className="mt-4 block text-center text-[14px] font-semibold text-brand hover:underline">Continue shopping</Link>
       </aside>
+
+      {/* On phones, keep the total and checkout within thumb reach while the main checkout button is off screen. */}
+      <div
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-300 ease-out lg:hidden ${summaryOnScreen ? "translate-y-full" : "translate-y-0 shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.25)]"}`}
+        aria-hidden={summaryOnScreen ? true : undefined}
+        inert={summaryOnScreen}
+      >
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[13.5px] font-medium text-subtle">Total · {units} {units === 1 ? "item" : "items"}</p>
+            <p className="num text-[17px] font-bold leading-tight"><AnimatedNumber value={data.subtotalMinor} format="money" currency={data.currency} /></p>
+          </div>
+          {blocked ? (
+            <button className="btn btn-primary shrink-0" disabled>Update cart</button>
+          ) : (
+            <Link href="/checkout" className="btn btn-primary shrink-0">Checkout <ArrowRight size={17} aria-hidden="true" /></Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

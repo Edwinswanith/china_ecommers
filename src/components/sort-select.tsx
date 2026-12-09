@@ -26,7 +26,7 @@ export function SortSelect({ basePath, sort, query, options }: SortSelectProps) 
           const search = params.toString();
           router.push(search ? `${basePath}?${search}` : basePath);
         }}
-        className="h-10 cursor-pointer appearance-none rounded-full border border-line bg-white pl-9 pr-4 text-[14px] font-medium transition-colors hover:bg-muted focus:border-brand focus:outline-none"
+        className="h-10 cursor-pointer appearance-none rounded-full border border-line bg-surface pl-9 pr-4 text-[14px] font-medium transition-colors hover:bg-muted focus:border-brand focus:outline-none"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>

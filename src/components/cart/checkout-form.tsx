@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, Info, Lock, MapPin, Wallet } from "lucide-react";
+import { ArrowRight, Info, Lock, Mail, MapPin, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { placeOrderAction } from "@/lib/actions/checkout";
 import { countryName, INDIAN_STATES } from "@/lib/config/markets";
 import { formatMoney } from "@/lib/domain/money";
@@ -13,10 +13,12 @@ import { useCartProducts } from "./use-cart-products";
 
 interface CheckoutFormProps {
   defaultName: string;
+  /** Checking out without an account: ask for an email for order updates. */
+  guest: boolean;
   paymentsLive: boolean;
 }
 
-export function CheckoutForm({ defaultName, paymentsLive }: CheckoutFormProps) {
+export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormProps) {
   const router = useRouter();
   const data = useCartProducts();
   const [pending, startTransition] = useTransition();
@@ -34,8 +36,11 @@ export function CheckoutForm({ defaultName, paymentsLive }: CheckoutFormProps) {
     );
   }
 
-  const submit = (formData: FormData): void => {
-    const address = Object.fromEntries(formData);
+  // A plain submit handler, not a form action: React resets a form after its action runs,
+  // which would wipe the shopper's address whenever the order is refused.
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    const address = Object.fromEntries(new FormData(event.currentTarget));
     const lines = data.rows.map((r) => ({ productId: r.line.productId, quantity: r.line.quantity }));
     startTransition(async () => {
       const result = await placeOrderAction(lines, address);
@@ -58,9 +63,21 @@ export function CheckoutForm({ defaultName, paymentsLive }: CheckoutFormProps) {
   }));
 
   return (
-    <form action={submit} className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+    <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
       <div className="space-y-6">
-        <section aria-labelledby="address-heading" className="rounded-2xl border border-line bg-white p-5 md:p-6">
+        {guest ? (
+          <section aria-labelledby="contact-heading" className="rounded-2xl border border-line bg-surface p-5 md:p-6">
+            <h2 id="contact-heading" className="flex items-center gap-2.5 text-[18px] font-bold tracking-tight">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand"><Mail size={18} aria-hidden="true" /></span>
+              Contact
+            </h2>
+            <p className="mt-2 text-[14.5px] text-subtle">Used only for updates about this order.</p>
+            <div className="mt-5">
+              <TextField label="Email" name="email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" required error={fieldErrors.email} />
+            </div>
+          </section>
+        ) : null}
+        <section aria-labelledby="address-heading" className="rounded-2xl border border-line bg-surface p-5 md:p-6">
           <h2 id="address-heading" className="flex items-center gap-2.5 text-[18px] font-bold tracking-tight">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand"><MapPin size={18} aria-hidden="true" /></span>
             Delivery address
@@ -88,7 +105,7 @@ export function CheckoutForm({ defaultName, paymentsLive }: CheckoutFormProps) {
           </div>
         </section>
 
-        <section aria-labelledby="payment-heading" className="rounded-2xl border border-line bg-white p-5 md:p-6">
+        <section aria-labelledby="payment-heading" className="rounded-2xl border border-line bg-surface p-5 md:p-6">
           <h2 id="payment-heading" className="flex items-center gap-2.5 text-[18px] font-bold tracking-tight">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand-soft text-brand"><Wallet size={18} aria-hidden="true" /></span>
             Payment
@@ -104,7 +121,7 @@ export function CheckoutForm({ defaultName, paymentsLive }: CheckoutFormProps) {
         </section>
       </div>
 
-      <aside className="h-fit rounded-2xl border border-line bg-white p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto" aria-label="Order summary">
+      <aside className="h-fit rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto" aria-label="Order summary">
         <h2 className="text-[18px] font-bold tracking-tight">Order summary</h2>
         <div className="mt-5 space-y-5">
           {groups.map((group, index) => (

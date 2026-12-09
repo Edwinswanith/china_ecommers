@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CatalogueView, parseSort } from "@/components/catalogue-view";
+import { BESTSELLER_BADGES, bestsellerIds } from "@/lib/data/merchandising";
 import { JsonLd } from "@/components/json-ld";
 import { getCategoryBySlug, listCategories, listProducts } from "@/lib/data/catalog";
 import { breadcrumbLd, itemListLd } from "@/lib/seo/structured-data";
@@ -28,7 +29,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
   if (!category) notFound();
   const sort = parseSort(query.sort);
   const q = query.q?.trim().slice(0, 80) || undefined;
-  const [products, categories] = await Promise.all([listProducts({ categorySlug: slug, sort, query: q }), listCategories()]);
+  const [products, categories, bestsellers] = await Promise.all([listProducts({ categorySlug: slug, sort, query: q }), listCategories(), bestsellerIds(BESTSELLER_BADGES)]);
   const path = `/collections/${category.slug}`;
   return (
     <>
@@ -47,6 +48,7 @@ export default async function CollectionPage({ params, searchParams }: PageProps
         sort={sort}
         query={q}
         basePath={path}
+        bestsellers={bestsellers}
       />
     </>
   );

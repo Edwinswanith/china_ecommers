@@ -30,9 +30,9 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
     <Announce label="Loading products" className="shell py-10">
       {bar("h-9 w-56")}
       {bar("mt-4 h-4 w-80 max-w-full")}
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {Array.from({ length: count }, (_, index) => (
-          <div key={index} className="overflow-hidden rounded-2xl border border-line bg-white">
+          <div key={index} className="overflow-hidden rounded-2xl border border-line bg-surface">
             {bar("aspect-square w-full rounded-none")}
             <div className="space-y-2.5 p-4">
               {bar("h-3 w-20")}
@@ -74,14 +74,14 @@ export function DashboardSkeleton() {
       {bar("mt-3 h-4 w-64 max-w-full")}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="rounded-2xl border border-line bg-white p-5">
+          <div key={index} className="rounded-2xl border border-line bg-surface p-5">
             {bar("h-4 w-28")}
             {bar("mt-4 h-8 w-32")}
             {bar("mt-3 h-3 w-24")}
           </div>
         ))}
       </div>
-      <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-white">
+      <div className="mt-8 overflow-hidden rounded-2xl border border-line bg-surface">
         {bar("h-11 w-full rounded-none")}
         <div className="space-y-4 p-5">
           {Array.from({ length: 6 }, (_, index) => (

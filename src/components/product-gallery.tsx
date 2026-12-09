@@ -13,7 +13,7 @@ const ZOOM_SCALE = 1.9;
 /** A sideways drag shorter than this is treated as a tap, not a swipe. */
 const SWIPE_MIN_PX = 40;
 
-const arrow = "absolute top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-white/95 text-fg opacity-0 shadow-[var(--shadow-card)] transition-all hover:bg-white focus-visible:opacity-100 group-hover:opacity-100 max-lg:hidden";
+const arrow = "absolute top-1/2 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full bg-surface/95 text-fg opacity-0 shadow-[var(--shadow-card)] transition-all hover:bg-surface focus-visible:opacity-100 group-hover:opacity-100 max-lg:hidden";
 
 /**
  * Product photos. With a mouse, the photo zooms in under the pointer. On a
@@ -81,9 +81,18 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
           <>
             <button type="button" className={`${arrow} left-3`} onClick={() => go(active - 1)} aria-label="Previous photo"><ChevronLeft size={20} aria-hidden="true" /></button>
             <button type="button" className={`${arrow} right-3`} onClick={() => go(active + 1)} aria-label="Next photo"><ChevronRight size={20} aria-hidden="true" /></button>
-            <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5 lg:hidden" aria-hidden="true">
+            <div className="absolute inset-x-0 bottom-1 flex justify-center lg:hidden">
               {images.map((src, index) => (
-                <span key={src} className={`h-1.5 rounded-full bg-white shadow-sm transition-all duration-300 ${index === active ? "w-5 opacity-100" : "w-1.5 opacity-60"}`} />
+                <button
+                  key={src}
+                  type="button"
+                  onClick={() => go(index)}
+                  aria-label={`Show photo ${index + 1} of ${images.length}`}
+                  aria-pressed={index === active}
+                  className="grid h-8 min-w-6 cursor-pointer place-items-center px-1"
+                >
+                  <span className={`block h-1.5 rounded-full bg-surface shadow-sm transition-all duration-300 ${index === active ? "w-5 opacity-100" : "w-1.5 opacity-60"}`} />
+                </button>
               ))}
             </div>
           </>
@@ -91,7 +100,7 @@ export function ProductGallery({ images, name }: ProductGalleryProps) {
       </div>
 
       {many ? (
-        <div className="mt-3 flex gap-3">
+        <div className="mt-3 hidden gap-3 lg:flex">
           {images.map((src, index) => (
             <button
               key={src}

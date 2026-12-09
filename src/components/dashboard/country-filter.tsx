@@ -43,7 +43,7 @@ export function CountryFilter({ scope, vendorCountries, customerCountries }: Cou
   const active = shown.vendorCountry !== null || shown.customerCountry !== null;
 
   return (
-    <section aria-label="Filter by country" aria-busy={pending} className="mb-6 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-[var(--shadow-card)]">
+    <section aria-label="Filter by country" aria-busy={pending} className="mb-6 flex flex-wrap items-end gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow-card)]">
       <CountrySelect
         id="filter-vendor-country"
         label="Vendor country"
@@ -91,7 +91,7 @@ function CountrySelect({ id, label, icon: Icon, value, options, onChange }: Coun
           id={id}
           value={value ?? ""}
           onChange={(event) => onChange(event.target.value === "" ? null : event.target.value)}
-          className={`h-10 w-full cursor-pointer appearance-none rounded-xl border pl-9 pr-9 text-[14px] font-medium transition-colors focus:border-brand focus:outline-none ${value ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white hover:bg-muted"}`}
+          className={`h-10 w-full cursor-pointer appearance-none rounded-xl border pl-9 pr-9 text-[14px] font-medium transition-colors focus:border-brand focus:outline-none ${value ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-surface hover:bg-muted"}`}
         >
           <option value="">All countries</option>
           {options.map((option) => (

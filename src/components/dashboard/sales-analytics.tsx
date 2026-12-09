@@ -190,7 +190,7 @@ export function SalesAnalytics({ basePath, view, range, history, topProducts, or
                     key={option}
                     href={rangeHref(basePath, range, option)}
                     aria-current={option === view ? "true" : undefined}
-                    className={`rounded-lg px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${option === view ? "bg-white text-fg shadow-sm" : "text-subtle hover:text-fg"}`}
+                    className={`rounded-lg px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${option === view ? "bg-surface text-fg shadow-sm" : "text-subtle hover:text-fg"}`}
                   >
                     {TREND_VIEWS[option].label}
                   </Link>

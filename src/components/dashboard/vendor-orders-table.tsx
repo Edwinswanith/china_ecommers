@@ -7,7 +7,7 @@ import { formatDate } from "@/lib/format";
 type Rows = Awaited<ReturnType<typeof listVendorOrders>>;
 
 export function VendorOrdersTable({ rows, emptyText }: { rows: Rows; emptyText: string }) {
-  if (rows.length === 0) return <p className="rounded-2xl border border-line bg-white p-10 text-center text-subtle">{emptyText}</p>;
+  if (rows.length === 0) return <p className="rounded-2xl border border-line bg-surface p-10 text-center text-subtle">{emptyText}</p>;
   return (
     <div className="panel overflow-x-auto">
       <table className="data-table">

@@ -4,6 +4,7 @@ import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MAX_QUANTITY_PER_LINE } from "@/lib/domain/cart";
+import { openCartDrawer } from "./cart-drawer-store";
 import { cart } from "./cart-store";
 
 interface AddToCartProps {
@@ -11,6 +12,7 @@ interface AddToCartProps {
   stock: number;
   /** Shown in the bar that follows phone shoppers down the page. */
   name: string;
+  image: string | null;
   priceLabel: string;
 }
 
@@ -18,7 +20,7 @@ const CONFIRM_MS = 1800;
 /** Height of the header that stays at the top on phones; the main button is out of sight once it is under it. */
 const STICKY_HEADER_PX = 160;
 
-export function AddToCart({ productId, stock, name, priceLabel }: AddToCartProps) {
+export function AddToCart({ productId, stock, name, image, priceLabel }: AddToCartProps) {
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
   const [everAdded, setEverAdded] = useState(false);
@@ -61,6 +63,7 @@ export function AddToCart({ productId, stock, name, priceLabel }: AddToCartProps
     cart.add(productId, quantity);
     setJustAdded(true);
     setEverAdded(true);
+    openCartDrawer([{ productId, name, image, priceLabel, quantity }]);
   };
   const change = (delta: number): void => setQuantity((q) => Math.max(1, Math.min(max, q + delta)));
   const stepper = "grid h-full w-11 place-items-center text-fg transition-colors hover:bg-muted disabled:opacity-30 disabled:hover:bg-transparent";
@@ -75,7 +78,7 @@ export function AddToCart({ productId, stock, name, priceLabel }: AddToCartProps
         </div>
         <button
           type="button"
-          className={`btn btn-lg flex-1 ${justAdded ? "bg-ok text-white" : "btn-primary"}`}
+          className={`btn btn-lg flex-1 ${justAdded ? "btn-success" : "btn-primary"}`}
           onClick={add}
         >
           {justAdded ? (
@@ -91,7 +94,7 @@ export function AddToCart({ productId, stock, name, priceLabel }: AddToCartProps
       {stock <= 10 ? <p className="text-[14px] font-medium text-sale" role="status">Only {stock} left in stock</p> : null}
 
       <div
-        className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-4 py-3 backdrop-blur transition-transform duration-300 ease-out lg:hidden ${scrolledPast ? "translate-y-0 shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.25)]" : "translate-y-full"}`}
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-300 ease-out lg:hidden ${scrolledPast ? "translate-y-0 shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.25)]" : "translate-y-full"}`}
         aria-hidden={scrolledPast ? undefined : true}
         inert={!scrolledPast}
       >
@@ -100,7 +103,7 @@ export function AddToCart({ productId, stock, name, priceLabel }: AddToCartProps
             <p className="truncate text-[13.5px] font-medium text-subtle">{name}</p>
             <p className="num text-[17px] font-bold leading-tight">{priceLabel}</p>
           </div>
-          <button type="button" className={`btn shrink-0 ${justAdded ? "bg-ok text-white" : "btn-primary"}`} onClick={add}>
+          <button type="button" className={`btn shrink-0 ${justAdded ? "btn-success" : "btn-primary"}`} onClick={add}>
             {justAdded ? <><Check size={17} aria-hidden="true" /> Added</> : <><ShoppingBag size={17} aria-hidden="true" /> Add to cart</>}
           </button>
           {everAdded ? <Link href="/cart" className="btn btn-ghost shrink-0">Cart</Link> : null}

@@ -37,6 +37,11 @@ export const addressSchema = z.object({
   postalCode: z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a 6-digit PIN code."),
 });
 
+/** The one extra detail a guest gives at checkout. */
+export const guestContactSchema = z.object({
+  email: emailSchema,
+});
+
 export const cartLinesSchema = z
   .array(z.object({ productId: z.uuid(), quantity: z.number().int().min(1).max(MAX_QUANTITY_PER_LINE) }))
   .min(1)

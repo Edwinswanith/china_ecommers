@@ -11,7 +11,8 @@ import type { PaymentResult } from "@/lib/db/order-writer";
 export interface PaymentRequest {
   readonly amountMinor: number;
   readonly currency: string;
-  readonly customerId: string;
+  /** Null for a guest checkout. */
+  readonly customerId: string | null;
 }
 
 export const PAYMENT_PROVIDER = "placeholder";

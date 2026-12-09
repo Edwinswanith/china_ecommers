@@ -23,7 +23,7 @@ export default async function VendorProductsPage({ searchParams }: PageProps) {
       <PageHeader eyebrow="Everything you have listed on the store" title="Products" action={<Link href="/vendor/products/new" className="btn btn-primary">Add product</Link>} />
       {saved ? <p role="status" className="animate-fade mb-5 rounded-xl bg-ok-soft px-4 py-3 text-[14px] font-medium text-ok">Product saved.</p> : null}
       {products.length === 0 ? (
-        <div className="rounded-2xl bg-white px-6 py-16 text-center shadow-[var(--shadow-card)]">
+        <div className="rounded-2xl bg-surface px-6 py-16 text-center shadow-[var(--shadow-card)]">
           <p className="text-xl font-semibold tracking-tight">List your first product.</p>
           <p className="mt-2 text-subtle">It goes live on the store as soon as you publish it.</p>
           <Link href="/vendor/products/new" className="btn btn-primary mt-6">Add product</Link>

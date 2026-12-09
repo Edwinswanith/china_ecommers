@@ -16,8 +16,11 @@ export default async function LoginPage({ searchParams }: PageProps) {
   const session = await getSession();
   if (session) redirect(safeNextPath(next, homeForRole(session.role)));
   return (
-    <AuthCard eyebrow="Welcome back" title="Sign in" intro="Customers, vendors and the store admin all sign in here.">
+    <AuthCard eyebrow="Welcome back" title="Sign in" intro="Sign in to see your orders and check out faster.">
       <LoginForm next={next ? safeNextPath(next) : undefined} />
+      <p className="mt-6 border-t border-line pt-4 text-center text-[13.5px] text-subtle">
+        Selling on Curio or part of the store team? Use this same form.
+      </p>
     </AuthCard>
   );
 }
