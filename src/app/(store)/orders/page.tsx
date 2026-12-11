@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ProductImage } from "@/components/product-image";
 import { OrderStatusBadge } from "@/components/status-badge";
 import { redirect } from "next/navigation";
+import { signOutOtherDevicesAction } from "@/lib/actions/auth";
 import { getOrderViewer } from "@/lib/auth/guest-orders";
 import { listOrdersForViewer } from "@/lib/data/orders";
 import { rollupOrderStatus } from "@/lib/domain/fulfillment";
@@ -12,7 +13,13 @@ import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "My orders", robots: { index: false, follow: false } };
 
-export default async function OrdersPage() {
+interface PageProps {
+  searchParams: Promise<{ signedOut?: string }>;
+}
+
+export default async function OrdersPage({ searchParams }: PageProps) {
+  const { signedOut: rawSignedOut } = await searchParams;
+  const signedOut = rawSignedOut && /^\d{1,3}$/.test(rawSignedOut) ? rawSignedOut : undefined;
   const { session, viewer } = await getOrderViewer();
   if (!session && viewer.guestOrderIds.length === 0) redirect("/login?next=%2Forders");
   const orders = await listOrdersForViewer(viewer);
@@ -66,6 +73,20 @@ export default async function OrdersPage() {
           ))}
         </ul>
       )}
+      {session ? (
+        <section aria-labelledby="devices-heading" className="mt-10 rounded-2xl border border-line bg-surface p-5">
+          <h2 id="devices-heading" className="text-[16px] font-semibold tracking-tight">Signed in somewhere else?</h2>
+          <p className="mt-1 text-[14.5px] text-subtle">If you used a shared or lost device, sign out everywhere except here.</p>
+          {signedOut !== undefined ? (
+            <p role="status" className="mt-3 text-[14px] font-medium text-ok">
+              {signedOut === "0" ? "No other devices were signed in." : `Signed out of ${signedOut} other ${signedOut === "1" ? "device" : "devices"}.`}
+            </p>
+          ) : null}
+          <form action={signOutOtherDevicesAction} className="mt-4">
+            <button type="submit" className="btn btn-ghost">Sign out of other devices</button>
+          </form>
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -165,6 +165,22 @@ export interface FulfillmentEvent {
   createdAt: Date;
 }
 
+/** A signed-in browser. The cookie holds a random token; only its hash is stored here. */
+export interface StoredSession {
+  /** SHA-256 of the cookie token. */
+  id: string;
+  userId: string;
+  role: UserRole;
+  name: string;
+  email: string;
+  createdAt: Date;
+  lastSeenAt: Date;
+  /** Absolute end of the session; MongoDB deletes the record after it. */
+  expiresAt: Date;
+  /** A short, non-identifying description of the browser, e.g. "Chrome on Android". */
+  device: string;
+}
+
 /** One rate-limit window. MongoDB deletes it once `expiresAt` has passed. */
 export interface RateLimitWindow {
   /** The thing being limited, e.g. "login:ip:203.0.113.7". */

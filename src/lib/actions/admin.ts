@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/guards";
+import { revokeUserSessions } from "@/lib/auth/session";
 import { VENDOR_COUNTRIES } from "@/lib/config/markets";
 import { CUSTOMER_COUNTRY_COOKIE, VENDOR_COUNTRY_COOKIE } from "@/lib/data/admin-scope";
 import { getDb } from "@/lib/db/client";
@@ -17,7 +18,9 @@ export async function setVendorStatusAction(formData: FormData): Promise<void> {
   const parsed = vendorStatusInput.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return;
   const db = await getDb();
-  await db.vendors.updateOne({ _id: parsed.data.vendorId }, { $set: { status: parsed.data.status } });
+  const vendor = await db.vendors.findOneAndUpdate({ _id: parsed.data.vendorId }, { $set: { status: parsed.data.status } });
+  // A suspended vendor is signed out everywhere at once, not just blocked on their next portal page.
+  if (vendor && parsed.data.status === "suspended") await revokeUserSessions(vendor.ownerId);
   revalidatePath("/", "layout");
 }
 

@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { claimGuestOrders } from "@/lib/auth/guest-orders";
 import { homeForRole, safeNextPath } from "@/lib/auth/paths";
-import { createSession, destroySession } from "@/lib/auth/session";
+import { createSession, destroySession, getSession, revokeUserSessions } from "@/lib/auth/session";
 import { getDb, isDuplicateKeyError, newId, withTransaction, type Db, type Tx } from "@/lib/db/client";
 import type { User, UserRole } from "@/lib/db/schema";
 import { slugify, zodFormState, type FormState } from "@/lib/form-state";
@@ -147,4 +147,12 @@ export async function registerVendorAction(_prev: FormState, formData: FormData)
 export async function logoutAction(): Promise<void> {
   await destroySession();
   redirect("/");
+}
+
+/** Keep this browser signed in and end every other session, e.g. after using a shared computer. */
+export async function signOutOtherDevicesAction(): Promise<void> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  const ended = await revokeUserSessions(session.userId, { keepCurrent: true });
+  redirect(`/orders?signedOut=${ended}`);
 }

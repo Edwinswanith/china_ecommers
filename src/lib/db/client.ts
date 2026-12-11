@@ -8,6 +8,7 @@ import type {
   OrderItem,
   Product,
   RateLimitWindow,
+  StoredSession,
   Review,
   User,
   Vendor,
@@ -31,6 +32,7 @@ export interface Db {
   readonly reviews: Collection<Doc<Review>>;
   readonly media: Collection<Doc<MediaFile>>;
   readonly rateLimits: Collection<Doc<RateLimitWindow>>;
+  readonly sessions: Collection<Doc<StoredSession>>;
 }
 
 export type Tx = ClientSession;
@@ -79,6 +81,8 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.reviews.createIndex({ productId: 1, userId: 1 }, { unique: true }),
     db.reviews.createIndex({ productId: 1, createdAt: -1 }),
     db.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.sessions.createIndex({ userId: 1 }),
   ]);
 }
 
@@ -100,6 +104,7 @@ async function connect(): Promise<Db> {
     reviews: database.collection("reviews"),
     media: database.collection("media"),
     rateLimits: database.collection("rate_limits"),
+    sessions: database.collection("sessions"),
   };
   await ensureIndexes(db);
   return db;
