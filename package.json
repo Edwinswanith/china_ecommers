@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "vitest run",
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
-    "db:reset": "tsx --env-file=.env.local scripts/seed.ts --reset"
+    "db:reset": "tsx --env-file=.env.local scripts/seed.ts --reset",
+    "db:test:reset": "tsx --env-file=.env.local scripts/reset-test-db.ts",
+    "dev:test": "MONGODB_DB=curio_store_test next dev --port 3100"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
