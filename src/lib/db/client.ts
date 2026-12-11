@@ -12,6 +12,7 @@ import type {
   RateLimitWindow,
   StoredEvent,
   ReviewReport,
+  SettingsVersion,
   StoredSession,
   Review,
   User,
@@ -41,6 +42,7 @@ export interface Db {
   readonly reviewReports: Collection<Doc<ReviewReport>>;
   readonly events: Collection<Doc<StoredEvent>>;
   readonly upgrades: Collection<Doc<ProductUpgrade>>;
+  readonly settings: Collection<Doc<SettingsVersion>>;
 }
 
 export type Tx = ClientSession;
@@ -101,6 +103,7 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.events.createIndex({ name: 1, at: -1 }),
     db.upgrades.createIndex({ productId: 1 }, { unique: true }),
     db.upgrades.createIndex({ status: 1, createdAt: -1 }),
+    db.settings.createIndex({ key: 1, effectiveFrom: -1, createdAt: -1 }),
   ]);
 }
 
@@ -127,6 +130,7 @@ async function connect(): Promise<Db> {
     reviewReports: database.collection("review_reports"),
     events: database.collection("events"),
     upgrades: database.collection("upgrades"),
+    settings: database.collection("settings"),
   };
   await ensureIndexes(db);
   return db;

@@ -23,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/products", label: "Products", icon: "products" },
         { href: "/admin/reviews", label: "Reviews", icon: "reviews", count: reported },
         { href: "/admin/activity", label: "Activity", icon: "activity" },
+        { href: "/admin/settings", label: "Settings", icon: "settings" },
       ]}
     >
       <CountryFilter scope={scope} vendorCountries={options.vendorCountries} customerCountries={options.customerCountries} />

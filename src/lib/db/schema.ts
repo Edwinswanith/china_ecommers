@@ -1,5 +1,6 @@
 import type { Binary } from "mongodb";
 import type { EventName } from "@/lib/domain/events";
+import type { MoneySettings, SettingGroup } from "@/lib/domain/store-settings";
 
 /**
  * The shape of every record in the store. Each interface is one MongoDB
@@ -201,6 +202,7 @@ export const AUDIT_ACTIONS = [
   "sessions.revoked",
   "upgrade.approved",
   "upgrade.rejected",
+  "settings.changed",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -215,7 +217,7 @@ export interface AuditEntry {
   actorRole: UserRole | "system";
   actorName: string;
   action: AuditAction;
-  targetType: "vendor" | "product" | "shipment" | "review" | "user" | "upgrade";
+  targetType: "vendor" | "product" | "shipment" | "review" | "user" | "upgrade" | "settings";
   targetId: string;
   /** A human label for the target at the time, e.g. the product name. */
   targetLabel: string;
@@ -298,4 +300,21 @@ export interface MediaFile {
   contentType: string;
   data: Binary;
   createdAt: Date;
+}
+
+/**
+ * One saved version of a group of store settings. Saving never edits a
+ * version: it adds a new one, so past orders can always be explained by the
+ * version in force when they were placed.
+ */
+export interface SettingsVersion {
+  id: string;
+  key: "money";
+  values: MoneySettings;
+  /** Groups the business has confirmed; the rest show as demo values. */
+  confirmed: SettingGroup[];
+  effectiveFrom: Date;
+  createdAt: Date;
+  createdById: string;
+  createdByName: string;
 }

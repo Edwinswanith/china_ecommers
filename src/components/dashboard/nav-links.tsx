@@ -1,12 +1,12 @@
 "use client";
 
-import { Boxes, ClipboardList, History, LayoutDashboard, type LucideIcon, MessageSquareWarning, Store } from "lucide-react";
+import { Boxes, ClipboardList, History, LayoutDashboard, type LucideIcon, MessageSquareWarning, Settings, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export type NavIcon = "overview" | "orders" | "products" | "vendors" | "activity" | "reviews";
+export type NavIcon = "overview" | "orders" | "products" | "vendors" | "activity" | "reviews" | "settings";
 
-const ICONS: Readonly<Record<NavIcon, LucideIcon>> = { overview: LayoutDashboard, orders: ClipboardList, products: Boxes, vendors: Store, activity: History, reviews: MessageSquareWarning };
+const ICONS: Readonly<Record<NavIcon, LucideIcon>> = { overview: LayoutDashboard, orders: ClipboardList, products: Boxes, vendors: Store, activity: History, reviews: MessageSquareWarning, settings: Settings };
 
 export interface NavItem {
   readonly href: string;
