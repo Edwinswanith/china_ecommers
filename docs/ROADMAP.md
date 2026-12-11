@@ -1,6 +1,6 @@
 # Curio Supply — Implementation Plan & Roadmap
 
-**Status:** draft for review. Nothing in this plan has started.
+**Status:** Phase 1 is done and live (11 Dec 2026). Phases 2–4 are being built as a working demo with labelled placeholders; see Section 6.
 **Sources combined:**
 - **R#** — our own recommendations ([RECOMMENDATIONS.md](RECOMMENDATIONS.md))
 - **F#** — the Hazik Marketplace feature list (v2)
@@ -34,6 +34,8 @@ Only the Hazik items that improve Curio are included (Sections 1–3 of the revi
 
 ## 3. Decisions needed (with recommended defaults)
 
+> **For the demo build, none of these block work.** Each one has a labelled placeholder (Section 6). Your answers are only needed when a placeholder is swapped for the real thing (Section 7).
+
 | # | Decision | Needed by | Recommended default |
 |---|---|---|---|
 | D1 | Razorpay test keys | Phase 2 | Start in test mode; live keys after Razorpay KYC |
@@ -46,7 +48,7 @@ Only the Hazik items that improve Curio are included (Sections 1–3 of the revi
 | D8 | Payout method | Phase 4 | Razorpay Route (splits payments to vendors automatically) |
 | D9 | Policy text (shipping, returns, privacy, terms, grievance officer) | Phase 2 | We draft and you review |
 
-Phase 1 needs **none** of these, so work can start immediately.
+
 
 ---
 
@@ -61,18 +63,20 @@ gantt
     Tracking, consent, reco metrics     :p1a, 0, 2
     Sessions, audit, moderation         :p1b, 1, 2
     Upsell, ops quick wins, e2e tests   :p1c, 2, 1
-    section Phase 2 · Money in
-    Commission, shipping & duty rules   :p2a, 3, 1
-    Razorpay + stock holds              :p2b, 4, 2
-    GST invoices & credit notes         :p2c, 5, 2
-    section Phase 3 · Accounts & messaging
-    Email, OTP sign-in, verified guests :p3a, 7, 2
-    WhatsApp alerts, cart merge, Buy Now:p3b, 8, 2
-    section Phase 4 · After-sales & payouts
-    Returns & refunds                   :p4a, 10, 2
-    Settlements & payouts               :p4b, 11, 2
+    section Phase 2 · Money in (demo)
+    Settings, true totals, commission   :p2a, 3, 1
+    Test-mode payments + stock holds    :p2b, 4, 1
+    Specimen invoices, draft policies   :p2c, 5, 1
+    section Phase 3 · Messaging (demo)
+    Outbox, email code sign-in          :p3a, 6, 2
+    WhatsApp opt-in, cart merge, Buy Now:p3b, 7, 1
+    section Phase 4 · After-sales (demo)
+    Returns & simulated refunds         :p4a, 8, 2
+    Statements & simulated payouts      :p4b, 9, 2
+    section Go live (when inputs arrive)
+    Swap placeholders one by one        :gl, 11, 2
     section Phase 5 · Growth
-    Coupons, free-delivery bar, bundles :p5a, 13, 2
+    Coupons, bundles                    :p5a, 13, 2
     Wishlist, alerts, cart recovery     :p5b, 14, 2
     Merchant Center, filters, search    :p5c, 15, 2
 ```
@@ -80,9 +84,9 @@ gantt
 | Phase | Theme | Effort | Blocked by | Outcome |
 |---|---|---|---|---|
 | **1** | Measure & harden | ~3 weeks | nothing | We can see what works; sign-in and admin actions are secure and auditable |
-| **2** | Money in | ~4 weeks | D1–D5, D9 | Real payments, true totals, invoices, platform commission. **Launch-ready** |
-| **3** | Accounts & messaging | ~3 weeks | D6, D7 | Shoppers get receipts and updates; guests can find orders anywhere |
-| **4** | After-sales & payouts | ~3 weeks | D8 | Returns, refunds, vendor statements and payouts |
+| **2** | Money in (demo) | ~3 weeks | nothing (placeholders) | True totals, test-mode payments, specimen invoices, commission. Real Razorpay and tax invoices come later (Section 7) |
+| **3** | Accounts & messaging (demo) | ~2.5 weeks | nothing (placeholders) | Every message shown in an admin Outbox; email code sign-in; carts across devices |
+| **4** | After-sales & payouts (demo) | ~2.5 weeks | nothing (placeholders) | Returns, simulated refunds, vendor statements and simulated payouts |
 | **5** | Growth | ~4 weeks | Phase 2–3 | Bigger baskets and returning shoppers |
 
 Effort assumes one developer working full time. Phases 3 and 4 can overlap if decisions arrive early.
@@ -205,144 +209,192 @@ Effort assumes one developer working full time. Phases 3 and 4 can overlap if de
 
 ---
 
-## 6. Phase 2 — Money in (launch-ready)
+## 6. Phases 2–4 as a working demo (POC)
 
-### 2.1 Commission and fee rules — **M** *(F75, new to our plan)*
-- **Why:** The platform has no way to earn from vendors yet.
-- **Build:**
-  - Admin sets commission by category, with optional per-vendor overrides and effective dates.
-  - Each order line stores a snapshot of the rule and amount used, so later changes never alter old orders.
-- **Acceptance:**
-  - Changing a rate affects new orders only.
-  - Each line shows which rule applied.
+**Approach (decided 11 Dec 2026):** Build every Phase 2–4 feature now, so the whole flow can be shown end to end. Anything that needs an outside service or a business, legal or tax decision uses a **clearly labelled placeholder**. The real integrations come later, one at a time (Section 7). Nothing in the demo can move real money or send a real message.
 
-### 2.2 Shipping, duty and true totals — **M** *(R2, F13, F76-lite, fixes U7)*
-- **Build:**
-  - The shipping rule from D2 and the duty treatment from D3, stored as settings.
-  - Totals per seller plus one combined total, identical in the drawer, cart, checkout, order page and emails.
-  - The product page shows "Free delivery" or "+₹X delivery" and "Duties included".
-- **Acceptance:**
-  - A two-seller cart shows each seller's delivery charge and one total.
-  - The amount charged equals the amount shown.
+### 6.0 What exists today
 
-### 2.3 Razorpay payments + stock holds — **L** *(R1, F14, F15, F69)*
+| Area | Today | In the code |
+|---|---|---|
+| Payments (D1) | A stub that approves every charge instantly. No payment screen, no pending state, no stock hold. | `src/lib/payments.ts`, `PAYMENTS_ARE_LIVE = false` |
+| Shipping and duties (D2, D3) | Always ₹0. The order record already has `shippingMinor` and `dutiesMinor`. | `src/lib/domain/cart.ts` |
+| Commission (D4) | None | — |
+| Invoices and GST (D5) | None | — |
+| Email and WhatsApp (D6, D7) | None. Nothing is sent. | — |
+| Refunds and payouts (D8) | None. `paymentStatus` already allows `refunded`. | `src/lib/db/schema.ts` |
+| Policy pages (D9) | Shipping, returns, terms and privacy pages exist, marked as placeholders. No grievance officer page. | `src/lib/config/policies.ts` |
+| Keys and secrets | Only the database, session and seed values are configured. No Razorpay, email or WhatsApp keys. | `.env.local` |
+
+### 6.1 Demo rules (apply to every item below)
+
+- **One adapter per outside service.** Each service sits behind a small interface with a `simulated` version now and a real version later:
+  - payments: `simulated` → `razorpay`
+  - messages: `outbox` → `resend` and `whatsapp`
+  - payouts: `simulated` → `razorpay-route`
+  
+  Going live is then a settings change plus the real adapter, not a rewrite.
+- **Demo values live in settings.** Shipping, duty, commission and tax values are stored in a `settings` collection, edited on an admin page and shown with a **Demo value** tag until you confirm them.
+- **Everything simulated is labelled.** The demo payment screen says **Test mode**, invoices say **Specimen, not a tax invoice**, payouts say **Simulated**, and policy pages say **Draft**. Nobody watching the demo can mistake a placeholder for the real thing.
+- **Demo records are marked.** Orders paid in the demo store `paymentProvider: "simulated"`. Admin lists can filter them, and a guarded cleanup script can remove them before launch.
+- **Real behaviour, fake endpoint.** Edge cases are built for real even though nothing external is called: pending payments, failures, retries, duplicate events processed once, stock holds and refund limits. This is what makes the later swap safe.
+
+### Phase 2 — Money in (demo) · ~3 weeks
+
+#### 2.1 Store settings — **M** *(D2, D3, D4 placeholders)*
 - **Build:**
-  - **Order lifecycle:** order created as `pending_payment` → Razorpay order → Razorpay checkout (UPI first) → server verifies the signature → `paid`.
-  - **Webhooks:** signature-verified. Each payment event is processed once, keyed by Razorpay's payment ID.
-  - **Stock hold:** stock is reserved while payment is pending and released automatically after 15 minutes if unpaid. Pending payments are reconciled before release.
-  - **Payment attempts:** stored against the order, so a shopper can retry after a failure.
-  - **Refunds:** an API ready for Phase 4.
-- **UX:**
-  - "Pay ₹X" button that can't be double-tapped.
-  - "Confirming your payment…" state.
-  - On failure, the cart and address are kept, with a plain reason.
+  - Admin page **Settings → Money**:
+    - shipping charge per seller (demo ₹99)
+    - free-shipping threshold (demo ₹999)
+    - duty treatment (demo: included in price)
+    - default commission (demo 12%)
+    - commission by category
+    - per-vendor overrides
+  - Each change records who made it and when, takes effect from a chosen date, and is written to the audit log.
 - **Acceptance:**
-  - Sandbox tests cover success, failure, pending, a duplicate webhook, an unsigned webhook (rejected) and refund.
+  - A change applies to new orders only; old orders keep their figures.
+  - Every value shows a **Demo value** tag until it's marked confirmed.
+
+#### 2.2 True totals everywhere — **M** *(R2, F13, fixes U7)*
+- **Build:**
+  - Shipping is worked out per seller from 2.1.
+  - The drawer, cart, checkout and order page show each seller's delivery charge and one combined total.
+  - The product page shows "Free delivery" or "+₹99 delivery" and "Duties included".
+  - The free-delivery threshold appears as "Add ₹X more for free delivery" (this also covers 5.2).
+- **Acceptance:**
+  - A two-seller cart shows two delivery lines and one total.
+  - The amount charged equals the amount shown on every screen.
+
+#### 2.3 Commission per order line — **M** *(F75)*
+- **Build:**
+  - Each order line stores the commission rule and amount used at the time.
+  - Vendors see sales, commission and earnings on their order page and overview.
+  - Admin sees platform earnings by period, next to the net sales panel from 1.9.
+- **Acceptance:**
+  - A category rate and a vendor override resolve correctly.
+  - Changing a rate never changes past lines.
+  - Per-seller earnings plus commission equals marketplace sales.
+
+#### 2.4 Payment step in test mode — **L** *(R1, F14, F15, F69; D1 placeholder)*
+- **Build:**
+  - **Order lifecycle:** "Place order" creates the order as `pending_payment` and holds the stock for 15 minutes.
+  - **Test-mode payment sheet**, styled like a real gateway with UPI and card tabs. It offers **Pay successfully**, **Simulate failure** and **Leave pending**, each with a clear **Test mode** banner.
+  - **Success:** marks the order `paid` once, even if confirmed twice.
+  - **Failure:** keeps the cart and address, explains the reason in plain words, and offers **Try again**.
+  - **Unpaid:** the stock hold is released after 15 minutes by a scheduled check.
+  - Every attempt is stored on the order. The adapter has the same shape as Razorpay's flow (create order → pay → verify → event).
+- **Acceptance:**
+  - Tests cover success, failure then retry, leaving it pending until it expires, and a duplicate success (one confirmation).
   - Two buyers can't both get the last unit.
-  - An unpaid hold releases stock after the timeout.
-  - A repeated success event produces one confirmation.
+  - The "Pay ₹X" button can't be double-tapped.
 
-### 2.4 GST invoices and credit notes — **L** *(F74, new to our plan)*
+#### 2.5 Specimen invoices — **L** *(F74; D5 placeholder)*
 - **Build:**
-  - Products carry an HSN code and GST rate. Vendors carry GSTIN where applicable.
-  - One tax invoice per seller per order, as a PDF with sequential numbering per seller.
-  - Credit notes for refunds.
-  - Tax collected and deducted at source is recorded for settlements, with rates as settings.
-- **Depends on:** D5 (accountant's advice on cross-border sellers).
+  - Products gain HSN code and GST rate fields (demo values from the seed). Vendors gain a business address and an optional GSTIN.
+  - One invoice per seller per order, numbered in sequence per seller.
+  - Invoices are printable pages that save as PDF from the browser, watermarked **Specimen, not a tax invoice**.
+  - Both seller-of-record layouts (Curio as seller, or the vendor as seller) are supported through a setting, so the CA's answer only changes that setting.
 - **Acceptance:**
-  - A two-seller order produces two correct invoices.
-  - A partial refund produces a matching credit note.
-  - Invoice totals equal the order totals.
+  - A two-seller order gives two invoices whose totals equal the order totals.
+  - The watermark can't be turned off while the invoice setting is `specimen`.
 
-### 2.5 Legal pages and listing compliance — **S** *(R6, new)*
+#### 2.6 Draft policies and listing details — **S** *(R6; D9 placeholder)*
 - **Build:**
-  - Final shipping, returns, privacy, terms and grievance-officer pages (from D9).
-  - Each listing shows country of origin, seller name and address, and the importer or manufacturer details required by India's 2020 e-commerce rules.
-- **Acceptance:** Every live product page shows the required fields. Vendors can't publish a product without them.
+  - Full draft text for the shipping, returns, privacy and terms pages, written from the demo values in 2.1. Each page is labelled **Draft**.
+  - A grievance officer page with placeholder name and contact details.
+  - Product pages show country of origin and the seller's name and address. Vendors can't publish without these fields.
+- **Acceptance:** Every live product page shows the required fields. Changing a demo value in 2.1 updates the matching sentence on the policy pages.
 
-**Phase 2 exit check:**
-- A shopper pays with UPI in test mode and sees the true total.
-- An invoice is generated per seller.
-- The platform's commission is recorded per line.
-- **Ready for a soft launch.**
+**Phase 2 demo check:** A shopper sees the true total, pays in test mode, and both failure and retry work. Each seller gets a specimen invoice, commission is recorded per line, and the vendor sees their earnings.
 
----
+### Phase 3 — Accounts & messaging (demo) · ~2.5 weeks
 
-## 7. Phase 3 — Accounts & messaging
-
-### 3.1 Transactional email — **M** *(R4, F79)*
-- **Emails:** order confirmation, shipped (with tracking), delivered, refund, and a vendor new-order alert. Phone-friendly templates in the brand style.
-- **Rule:** one business event sends one email. Failed sends are retried and logged.
-- **Acceptance:** A duplicate payment webhook doesn't send a second receipt. A pending payment is never described as paid.
-
-### 3.2 Email OTP sign-in + verified guest orders — **M** *(F70, upgrades our guest checkout)*
+#### 3.1 Message outbox — **M** *(R4, F79, F45–F47; D6, D7 placeholders)*
 - **Build:**
-  - Sign in with a 6-digit code sent to the email address (passwords still work).
-  - Codes are single-use, expire after 10 minutes, and requests are rate-limited.
-  - After verifying, every guest order placed with that email links to the account, on any device. The device cookie keeps working for quick access.
-- **UX:**
-  - A single code field with `inputmode="numeric"` and `autocomplete="one-time-code"`.
-  - A resend timer.
+  - Every business event creates its messages: order confirmation, payment failed, shipped, delivered, refund, vendor new order and low stock.
+  - Each message is rendered as the real email and WhatsApp template and stored in a `notifications` collection with a dedupe key.
+  - An admin **Outbox** page shows exactly what would have been sent, to whom, on which channel and when, with a preview of each.
+  - The customer's order page also lists "Messages about this order".
+- **Acceptance:**
+  - A duplicate payment event creates one receipt.
+  - A two-seller order creates one customer receipt and one alert per vendor.
+  - Nothing leaves the system.
+
+#### 3.2 Email code sign-in and verified guest orders — **M** *(F70)*
+- **Build:**
+  - Sign in with a 6-digit code: single-use, valid for 10 minutes, rate-limited.
+  - After verifying, every guest order placed with that email links to the account on any device.
+- **Demo:** The code appears **only in the admin Outbox**, never on the sign-in screen, because the live site is public. Showing it on screen would let anyone sign in as anyone.
 - **Acceptance:**
   - An expired or reused code fails.
-  - Guest orders appear in the account only after the email is verified.
+  - Guest orders link only after the code is verified.
 
-### 3.3 Password reset — **S** *(R4, F59/F60-lite)*
-- Single-use links that expire after 30 minutes.
+#### 3.3 Password reset — **S** *(R4)*
+- Single-use links that expire after 30 minutes. In the demo, the link appears in the Outbox.
 - The same response whether or not the email exists.
 - Resetting the password ends all sessions (uses 1.6).
 
-### 3.4 WhatsApp order alerts — **M** *(F45–F47)*
-- **Build:**
-  - Order receipt, shipped and delivered messages, using approved templates.
-  - An opt-in checkbox at checkout (service updates only), with suppression and deduplication.
-  - Delivery status tracking.
-- **Acceptance:**
-  - A two-seller order sends one receipt to the customer.
-  - Duplicate callbacks don't duplicate messages.
-  - An opted-out number receives nothing.
-  - A failed send still leaves the order visible on the site.
+#### 3.4 WhatsApp opt-in — **S** *(F45–F47)*
+- An unticked "Send order updates on WhatsApp" checkbox at checkout.
+- Messages go to the Outbox as WhatsApp templates. Opted-out numbers get nothing.
 
-### 3.5 Cart across devices + Buy Now — **M** *(R19, F09, F35)*
-- **Build:**
-  - Signed-in carts are saved to the account. On sign-in, the device cart and the account cart merge with a stock check and a one-line explanation.
-  - "Buy now" checks out just that item without touching the existing cart.
+#### 3.5 Cart across devices and Buy Now — **M** *(R19, F09, F35)*
+- No outside service is involved, so this is built for real, as already planned.
 - **Acceptance:**
-  - The same product in both carts results in the larger quantity, capped at stock, with a notice.
+  - The same product in both carts merges to the larger quantity, capped at stock, with a notice.
   - After Buy Now, the original cart is unchanged.
 
----
+**Phase 3 demo check:** Every order event appears in the Outbox exactly once. A guest verifies their email and sees their orders on another device.
 
-## 8. Phase 4 — After-sales & payouts
+### Phase 4 — After-sales & payouts (demo) · ~2.5 weeks
 
-### 4.1 Returns and refunds — **L** *(R27, F23–F25)*
+#### 4.1 Returns and refunds — **L** *(R27, F23–F25)*
 - **Build:**
-  - The shopper requests a return per line and quantity, with a reason and photo, within the policy window.
-  - The vendor approves, then the return is received and inspected.
-  - The refund is calculated from what's left to refund on that line (after discounts and earlier refunds) and executed through Razorpay, once.
-  - Status is shown on the order timeline.
+  - The shopper requests a return for some or all units of a line, with a reason and a photo, within the draft policy window (demo 7 days).
+  - The vendor approves, then marks the item received and inspected.
+  - The refund goes through the payment adapter (simulated now) once, and creates a specimen credit note.
 - **Acceptance:**
   - Returning one of two units leaves the other active.
-  - A duplicate refund callback posts one refund.
-  - The refund never exceeds what was paid for the line.
+  - A duplicate refund event posts one refund.
+  - A refund never exceeds what was paid for the line.
+  - Net sales (1.9) now shows refunds instead of "None yet".
 
-### 4.2 Vendor statements and payouts — **L** *(R26, F28, F29)*
+#### 4.2 Vendor statements and simulated payouts — **L** *(R26, F28, F29; D8 placeholder)*
 - **Build:**
-  - A ledger per vendor: sales, commission (2.1), refunds, tax deducted and collected at source, and adjustments.
-  - Each entry traces to its order line.
-  - Admin authorizes a payout once, via Razorpay Route (D8), with re-verification (F62-lite) and the transfer reference stored.
+  - A ledger per vendor of sales, commission, refunds and adjustments, each entry traced to its order line.
+  - Vendors see their statement and can download it as CSV.
+  - The admin authorizes a payout once, re-entering their password first. The simulated adapter records a reference such as `SIM-…` and marks the entries paid.
 - **Acceptance:**
-  - Retrying a transfer can't pay the same entries twice.
+  - Retrying a payout can't pay the same entries twice.
   - A vendor sees only their own statement.
   - Only an admin can authorize a payout.
 
-### 4.3 Low-stock alerts + vendor directory — **S** *(R25, F07)*
-- **Vendor alerts:** a dashboard banner and an email when a product drops to 5 units or fewer.
-- **Admin vendor directory:** counts of live, pending and out-of-stock products, each opening a filtered list.
+#### 4.3 Low-stock alerts and vendor directory — **S** *(R25, F07)*
+- A dashboard banner plus an Outbox message when a product drops to 5 units or fewer.
+- The admin vendor directory shows counts that open filtered lists.
+
+**Phase 4 demo check:** A partial return is refunded once, the credit note and the vendor statement agree, and a simulated payout clears exactly the right entries.
 
 ---
 
-## 9. Phase 5 — Growth
+## 7. Going live later: swapping placeholders for real services
+
+Each row can be done on its own, in any order, once the matching information arrives.
+
+| Placeholder | What you provide | What changes in the code | How we check it |
+|---|---|---|---|
+| **Test-mode payments → Razorpay (D1)** | A Razorpay account. Test keys first, live keys after KYC, entered by you in `.env.local` and Vercel (never in chat). | Add the `razorpay` payment adapter and a signed webhook route, then switch the setting. | Razorpay sandbox: success, failure, pending, duplicate webhook, unsigned webhook rejected, refund. |
+| **Demo shipping, duty and commission → confirmed (D2–D4)** | The real figures. | None. Enter them in Settings → Money and mark them confirmed. | The checkout total matches your figures. |
+| **Specimen invoices → tax invoices (D5)** | The CA's chosen model, GSTIN, HSN and GST rates per category. | Switch the invoice setting from `specimen` to `live` and confirm the numbering. | The CA reviews a sample invoice and credit note. |
+| **Outbox → email (D6)** | A sending domain you own, plus a Resend account and API key. | Add the `resend` adapter, then add the domain's DNS records (SPF, DKIM, DMARC). | Test sends to your own inbox; check spam placement. |
+| **Outbox → WhatsApp (D7)** | Meta business verification, and a provider account if you choose one (Gupshup or Interakt). | Add the WhatsApp adapter and submit the message templates for approval. | Messages to a test number; an opted-out number gets nothing. |
+| **Simulated payouts → Razorpay Route (D8)** | Route enabled on the Razorpay account, plus vendors' bank or linked-account details. | Add the `razorpay-route` payout adapter. | A sandbox transfer with idempotent retry. |
+| **Draft policies → final (D9)** | Approved text, or the reviewed drafts; grievance officer details; registered business name and address. | Replace the text and remove the **Draft** labels. | Your lawyer's sign-off. |
+| **Demo orders → clean launch data** | A go-ahead to delete them. | Run the guarded cleanup script for `paymentProvider: "simulated"` orders. | The admin counts show only real orders. |
+
+---
+
+## 8. Phase 5 — Growth
 
 | Item | Source | Size | Notes |
 |---|---|---|---|
@@ -358,7 +410,7 @@ Effort assumes one developer working full time. Phases 3 and 4 can overlap if de
 
 ---
 
-## 10. Later (when the business needs them)
+## 9. Later (when the business needs them)
 
 - **Product variants (F05):** sizes and colours. The largest rebuild in the plan (cart, orders, stock, reviews and reports all change). Start when vendors need it.
 - **Courier aggregator integration (F76 full):** delivery checks by PIN code, labels and tracking webhooks.
@@ -367,7 +419,7 @@ Effort assumes one developer working full time. Phases 3 and 4 can overlap if de
 - **Staff multi-factor sign-in (F58):** start with admins (authenticator app or passkey) when the admin team grows.
 - **Installable app (R35), Hindi (R36).**
 
-## 11. Not planned (from the Hazik list)
+## 10. Not planned (from the Hazik list)
 
 | Item | Reason |
 |---|---|
@@ -379,19 +431,19 @@ Effort assumes one developer working full time. Phases 3 and 4 can overlap if de
 
 ---
 
-## 12. Data model changes (summary)
+## 11. Data model changes (summary)
 
 | Phase | Change |
 |---|---|
 | 1 | New collections: `events` (expire after 13 months), `sessions` (expire automatically), `audit_log`, `review_reports`, `upgrades`. Reviews gain `status` (published/hidden). |
-| 2 | Order lines gain a commission snapshot. Orders gain `paymentStatus: pending_payment`, payment attempts and a stock-hold expiry. Products gain HSN code, GST rate and compliance fields. Vendors gain GSTIN and an address. New collections: `settings` (rates with effective dates), `invoices`. |
-| 3 | New collections: `otp_codes` (expire after 10 minutes), `notifications` (with dedupe key), `carts` (signed-in). Users gain verified-email and WhatsApp-consent fields. |
+| 2 | Order lines gain a commission snapshot. Orders gain `paymentStatus: pending_payment`, payment attempts and a stock-hold expiry. Products gain HSN code, GST rate and compliance fields. Vendors gain GSTIN and an address. New collections: `settings` (rates with effective dates, each marked demo or confirmed), `invoices` (specimen or live), `payment_attempts`. |
+| 3 | New collections: `otp_codes` (expire after 10 minutes), `notifications` (the Outbox, with dedupe key and channel), `carts` (signed-in). Users gain verified-email and WhatsApp-consent fields. |
 | 4 | New collections: `returns`, `refunds`, `ledger_entries`, `payouts`. |
 | 5 | New collections: `coupons`, `coupon_redemptions`, `wishlists`, `stock_alerts`, `recovery_jobs`. |
 
 All changes are additive. Existing orders stay valid, and new fields get defaults.
 
-## 13. Risks
+## 12. Risks
 
 | Risk | Mitigation |
 |---|---|
@@ -400,9 +452,11 @@ All changes are additive. Existing orders stay valid, and new fields get default
 | Payment edge cases (pending, timeouts, duplicate webhooks) | Idempotent processing, reconciliation jobs, and sandbox tests for every case before going live |
 | Signing everyone out when moving to server sessions | Deploy at a quiet time; a banner explains the one-time sign-in |
 | WhatsApp template approval delays | Start the Meta business verification at the beginning of Phase 3; email works meanwhile |
+| Demo payments on the public site create fake "paid" orders in the live database | Every demo order is marked `paymentProvider: "simulated"`; admin lists can filter them; a guarded cleanup script removes them before launch |
+| A placeholder is mistaken for final terms during a demo | Every placeholder carries a visible label (Test mode, Demo value, Specimen, Draft, Simulated) that can't be removed until the real value or service is in place |
 | Scope creep | Each phase has an exit check; anything new goes into a later phase |
 
-## 14. How we'll work
+## 13. How we'll work
 
 1. Each phase starts with a short review of its items. Decisions are confirmed before code.
 2. Tests are written first for domain logic: money, stock, commission, refunds and ledger.
