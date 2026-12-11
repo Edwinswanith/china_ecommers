@@ -8,6 +8,7 @@ import type {
   Order,
   OrderItem,
   Product,
+  ProductUpgrade,
   RateLimitWindow,
   StoredEvent,
   ReviewReport,
@@ -39,6 +40,7 @@ export interface Db {
   readonly auditLog: Collection<Doc<AuditEntry>>;
   readonly reviewReports: Collection<Doc<ReviewReport>>;
   readonly events: Collection<Doc<StoredEvent>>;
+  readonly upgrades: Collection<Doc<ProductUpgrade>>;
 }
 
 export type Tx = ClientSession;
@@ -97,6 +99,8 @@ async function ensureIndexes(db: Db): Promise<void> {
     // Shopping events are kept for about 13 months.
     db.events.createIndex({ at: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 395 }),
     db.events.createIndex({ name: 1, at: -1 }),
+    db.upgrades.createIndex({ productId: 1 }, { unique: true }),
+    db.upgrades.createIndex({ status: 1, createdAt: -1 }),
   ]);
 }
 
@@ -122,6 +126,7 @@ async function connect(): Promise<Db> {
     auditLog: database.collection("audit_log"),
     reviewReports: database.collection("review_reports"),
     events: database.collection("events"),
+    upgrades: database.collection("upgrades"),
   };
   await ensureIndexes(db);
   return db;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/guards";
 import Link from "next/link";
+import { PendingUpgrades } from "@/components/dashboard/pending-upgrades";
 import { PageHeader } from "@/components/dashboard/shell";
 import { ProductImage } from "@/components/product-image";
 import { Badge } from "@/components/status-badge";
@@ -9,6 +10,7 @@ import { setProductStatusAction } from "@/lib/actions/admin";
 import { countryName } from "@/lib/config/markets";
 import { listAllProducts } from "@/lib/data/admin";
 import { getAdminScope } from "@/lib/data/admin-scope";
+import { listPendingUpgrades } from "@/lib/data/upgrades";
 import { formatMoney } from "@/lib/domain/money";
 import { formatDate } from "@/lib/format";
 
@@ -19,12 +21,13 @@ export const metadata: Metadata = { title: "Products" };
 export default async function AdminProductsPage() {
   await requireAdmin();
   const { scope, resolved } = await getAdminScope();
-  const products = await listAllProducts(resolved);
+  const [products, pendingUpgrades] = await Promise.all([listAllProducts(resolved), listPendingUpgrades()]);
   const from = scope.vendorCountry ? ` · from vendors in ${countryName(scope.vendorCountry)}` : "";
   const live = products.filter((p) => p.status === "active").length;
   return (
     <>
       <PageHeader eyebrow={`${live} live · ${products.length} total${from}`} title="Products" />
+      <PendingUpgrades items={pendingUpgrades} />
       <div className="panel overflow-x-auto">
         <table className="data-table">
           <thead>

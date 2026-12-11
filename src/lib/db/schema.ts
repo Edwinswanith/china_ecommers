@@ -199,6 +199,8 @@ export const AUDIT_ACTIONS = [
   "review.hidden",
   "review.restored",
   "sessions.revoked",
+  "upgrade.approved",
+  "upgrade.rejected",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -213,7 +215,7 @@ export interface AuditEntry {
   actorRole: UserRole | "system";
   actorName: string;
   action: AuditAction;
-  targetType: "vendor" | "product" | "shipment" | "review" | "user";
+  targetType: "vendor" | "product" | "shipment" | "review" | "user" | "upgrade";
   targetId: string;
   /** A human label for the target at the time, e.g. the product name. */
   targetLabel: string;
@@ -259,6 +261,21 @@ export interface Review {
   createdAt: Date;
   /** Absent on older reviews, which count as published. Hidden reviews are left out of the page and the rating. */
   status?: "published" | "hidden";
+}
+
+/** A vendor's suggestion that one of its products is an upgrade of another. Shown only once an admin approves it. */
+export interface ProductUpgrade {
+  id: string;
+  /** The product the suggestion appears on. One suggestion per product. */
+  productId: string;
+  upgradeId: string;
+  vendorId: string;
+  /** One concrete reason to pay more, e.g. "2× battery and remote". */
+  benefit: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: Date;
+  decidedAt: Date | null;
+  decisionNote: string | null;
 }
 
 /** A shopper flagging a review for the admin to look at. */

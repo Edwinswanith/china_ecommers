@@ -26,6 +26,9 @@ export interface SalesSignals {
 }
 
 /** Sales counts used across the storefront. Read once per request. */
+/** Used when sales figures can't be loaded: no badges or proof lines rather than a broken page. */
+export const NO_SALES_SIGNALS: SalesSignals = { trendingDays: TRENDING_WINDOWS[0], trendingUnits: new Map(), recentUnits: new Map() };
+
 export const getSalesSignals = cache(async (): Promise<SalesSignals> => {
   const counts = await Promise.all(TRENDING_WINDOWS.map((days) => getUnitsSoldByProduct(days)));
   const trendingDays = chooseTrendingWindow(

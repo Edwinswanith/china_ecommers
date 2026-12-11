@@ -14,6 +14,17 @@ import { cart, useCart } from "./cart-store";
 import { useCartProducts } from "./use-cart-products";
 
 const SUGGESTIONS = 3;
+/** The browser gives up on suggestions after this, so the drawer never shows placeholders forever. */
+const CLIENT_TIMEOUT_MS = 3000;
+const HIDE_KEY = "curio.drawer.hideSuggestions";
+
+function suggestionsHidden(): boolean {
+  try {
+    return window.sessionStorage.getItem(HIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Slides in after something is added: confirms it, shows the running total,
@@ -105,22 +116,40 @@ function Suggestions({ cartIds }: { cartIds: readonly string[] }) {
   const [tiles, setTiles] = useState<readonly ProductTile[] | null>(null);
   const [addedIds, setAddedIds] = useState<ReadonlySet<string>>(new Set());
 
+  const [hidden, setHidden] = useState(suggestionsHidden);
+
   useEffect(() => {
+    if (hidden) return;
     let cancelled = false;
+    const timer = window.setTimeout(() => !cancelled && setTiles((current) => current ?? []), CLIENT_TIMEOUT_MS);
     loadRecommendations(seeds, SUGGESTIONS)
       .then((result) => !cancelled && setTiles(result))
-      .catch(() => !cancelled && setTiles([]));
+      .catch(() => !cancelled && setTiles([]))
+      .finally(() => window.clearTimeout(timer));
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [seeds]);
+  }, [seeds, hidden]);
 
-  if (tiles !== null && tiles.length === 0) return null;
+  const hide = (): void => {
+    try {
+      window.sessionStorage.setItem(HIDE_KEY, "1");
+    } catch {
+      // Storage blocked: hide for this drawer only.
+    }
+    setHidden(true);
+  };
+
+  if (hidden || (tiles !== null && tiles.length === 0)) return null;
   const heading = tiles?.[0]?.reason === "bought-together" ? "Often bought together" : "Goes well with your cart";
 
   return (
     <section className="mt-6" aria-labelledby="drawer-suggestions">
-      <h3 id="drawer-suggestions" className="mb-3 text-[15px] font-bold tracking-tight">{heading}</h3>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 id="drawer-suggestions" className="text-[15px] font-bold tracking-tight">{heading}</h3>
+        <button type="button" onClick={hide} className="min-h-11 px-1 text-[13px] font-medium text-subtle transition-colors hover:text-fg sm:min-h-0">Hide</button>
+      </div>
       {tiles === null ? (
         <div className="space-y-3" aria-hidden="true">
           {Array.from({ length: SUGGESTIONS }, (_, index) => <div key={index} className="skeleton h-[72px]" />)}

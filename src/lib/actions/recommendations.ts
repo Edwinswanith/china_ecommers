@@ -2,6 +2,10 @@
 
 import { getProductsByIds, type ProductListing } from "@/lib/data/catalog";
 import { listRecommendations } from "@/lib/data/merchandising";
+import { settleWithin } from "@/lib/resilience";
+
+/** Suggestions are optional; past this the cart drawer and cart page simply show none. */
+const SUGGESTION_TIMEOUT_MS = 1500;
 import type { RecommendationReason } from "@/lib/domain/recommendations";
 
 /** The small product summary that browser-side lists show. */
@@ -44,7 +48,7 @@ const toTile = (product: ProductListing, reason?: RecommendationReason): Product
 /** Suggestions for what is in a cart (or best sellers when it is empty). */
 export async function loadRecommendations(productIds: unknown, limit: unknown): Promise<ProductTile[]> {
   const count = typeof limit === "number" && Number.isInteger(limit) ? Math.min(Math.max(limit, 1), MAX_RESULTS) : 4;
-  const picks = await listRecommendations(cleanIds(productIds), count);
+  const picks = await settleWithin(listRecommendations(cleanIds(productIds), count), SUGGESTION_TIMEOUT_MS, [], "Cart suggestions");
   return picks.map((pick) => toTile(pick.product, pick.reason));
 }
 

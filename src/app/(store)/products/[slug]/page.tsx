@@ -11,15 +11,21 @@ import { ProductGallery } from "@/components/product-gallery";
 import { ProductReviews } from "@/components/product-reviews";
 import { RatingSummary } from "@/components/rating";
 import { BundlePicker } from "@/components/shop/bundle-picker";
+import { UpgradeCard } from "@/components/shop/upgrade-card";
 import { RecentlyViewed, TrackView } from "@/components/shop/recently-viewed";
 import { absoluteUrl } from "@/lib/config/brand";
 import { countryName } from "@/lib/config/markets";
 import { getProductBySlug, listReviews, type ProductListing } from "@/lib/data/catalog";
-import { getSalesSignals, listRecommendations, SOCIAL_PROOF_DAYS } from "@/lib/data/merchandising";
+import { getSalesSignals, NO_SALES_SIGNALS, listRecommendations, SOCIAL_PROOF_DAYS } from "@/lib/data/merchandising";
 import { discountPercent, socialProofLine } from "@/lib/domain/recommendations";
 import { formatMoney } from "@/lib/domain/money";
 import { breadcrumbLd, faqLd, productLd } from "@/lib/seo/structured-data";
 import { Tracked } from "@/components/shop/tracked";
+import { getUpgradeOffer } from "@/lib/data/upgrades";
+import { settleWithin } from "@/lib/resilience";
+
+/** How long optional sections may take before the page renders without them. */
+const OPTIONAL_MS = 1500;
 
 /** At most this many extras in "Frequently bought together". */
 const BUNDLE_EXTRAS = 2;
@@ -53,7 +59,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ProductPage({ params }: PageProps) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
-  const [reviews, suggestions, signals] = await Promise.all([listReviews(product.id), listRecommendations([product.id], BUNDLE_EXTRAS + RELATED_COUNT), getSalesSignals()]);
+  // Suggestions, proof and the upgrade are extras: each gets a time limit and a fallback, so the page always loads.
+  const [reviews, suggestions, signals, upgrade] = await Promise.all([
+    listReviews(product.id),
+    settleWithin(listRecommendations([product.id], BUNDLE_EXTRAS + RELATED_COUNT), OPTIONAL_MS, [], "Product page suggestions"),
+    settleWithin(getSalesSignals(), OPTIONAL_MS, NO_SALES_SIGNALS, "Product page sales signals"),
+    settleWithin(getUpgradeOffer(product), OPTIONAL_MS, null, "Product page upgrade"),
+  ]);
   // Only products other buyers really put in the same order make the bundle; the rest are "You may also like".
   const bundle = product.stock > 0 ? suggestions.filter((s) => s.reason === "bought-together").slice(0, BUNDLE_EXTRAS) : [];
   const bundleIds = new Set(bundle.map((s) => s.product.id));
@@ -126,6 +138,7 @@ export default async function ProductPage({ params }: PageProps) {
             <div className="mt-6">
               <AddToCart productId={product.id} stock={product.stock} name={product.name} image={product.images[0] ?? null} priceLabel={formatMoney(product.priceMinor, product.currency)} />
             </div>
+            {upgrade ? <UpgradeCard offer={upgrade} /> : null}
 
             <ul className="mt-6 divide-y divide-line rounded-2xl border border-line">
               {facts.map(({ icon: Icon, term, value }) => (

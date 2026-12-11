@@ -16,6 +16,8 @@ const ACTION_LABELS: Readonly<Record<AuditAction, string>> = {
   "review.hidden": "Review hidden",
   "review.restored": "Review restored",
   "sessions.revoked": "Sessions revoked",
+  "upgrade.approved": "Upgrade approved",
+  "upgrade.rejected": "Upgrade rejected",
 };
 
 const ROLE_LABELS: Readonly<Record<AuditEntry["actorRole"], string>> = { admin: "Admin", vendor: "Vendor", customer: "Customer", system: "System" };

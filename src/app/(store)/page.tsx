@@ -12,11 +12,15 @@ import { BRAND } from "@/lib/config/brand";
 import { STORE_FAQS } from "@/lib/config/faq";
 import { countryName } from "@/lib/config/markets";
 import { listCategories, listProducts } from "@/lib/data/catalog";
-import { getSalesSignals, listDeals, listTrending, SOCIAL_PROOF_DAYS } from "@/lib/data/merchandising";
+import { getSalesSignals, listDeals, listTrending, NO_SALES_SIGNALS, SOCIAL_PROOF_DAYS } from "@/lib/data/merchandising";
+import { settleWithin } from "@/lib/resilience";
 import { discountPercent, socialProofLine } from "@/lib/domain/recommendations";
 import { formatMoney } from "@/lib/domain/money";
 import { faqLd, itemListLd, organizationLd, websiteLd } from "@/lib/seo/structured-data";
 import { Tracked } from "@/components/shop/tracked";
+
+/** How long optional sections may take before the page renders without them. */
+const OPTIONAL_MS = 1500;
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -55,9 +59,10 @@ export default async function HomePage() {
   const [products, categories, trending, deals, signals] = await Promise.all([
     listProducts({ sort: "newest" }),
     listCategories(),
-    listTrending(TRENDING_COUNT),
-    listDeals(DEALS_COUNT),
-    getSalesSignals(),
+    // Merchandising sections are extras: a slow or failing query hides them instead of breaking the home page.
+    settleWithin(listTrending(TRENDING_COUNT), OPTIONAL_MS, { days: SOCIAL_PROOF_DAYS, items: [] }, "Home trending"),
+    settleWithin(listDeals(DEALS_COUNT), OPTIONAL_MS, [], "Home deals"),
+    settleWithin(getSalesSignals(), OPTIONAL_MS, NO_SALES_SIGNALS, "Home sales signals"),
   ]);
   const featured = trending.items[0]?.product ?? [...products].sort((a, b) => b.ratingCount - a.ratingCount)[0] ?? null;
   const grid = products.slice(0, NEW_COUNT);
