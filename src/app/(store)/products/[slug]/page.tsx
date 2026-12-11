@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Flame, type LucideIcon, MapPin, PackageCheck, Store, Truck } from "lucide-react";
+import { Check, ChevronRight, Flame, Globe2, type LucideIcon, MapPin, PackageCheck, Store, Truck } from "lucide-react";
 import { Reveal } from "@/components/ui/reveal";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -77,10 +77,11 @@ export default async function ProductPage({ params }: PageProps) {
   const saving = discountPercent(product.priceMinor, product.compareAtMinor);
   const origin = `${product.vendor.city}, ${countryName(product.vendor.countryCode)}`;
   const faqs = product.faqs.map((f) => ({ q: f.q, a: f.a }));
-  const facts: ReadonlyArray<{ icon: LucideIcon; term: string; value: string }> = [
+  const facts: ReadonlyArray<{ icon: LucideIcon; term: string; value: string; detail?: string }> = [
     { icon: Truck, term: "Ships from", value: origin },
+    { icon: Globe2, term: "Country of origin", value: countryName(product.originCountry) },
     { icon: MapPin, term: "Delivers to", value: "Anywhere in India" },
-    { icon: Store, term: "Sold by", value: product.vendor.name },
+    { icon: Store, term: "Sold by", value: product.vendor.name, detail: product.vendor.address ?? origin },
     { icon: PackageCheck, term: "Availability", value: product.stock > 0 ? "In stock, ready to ship" : "Currently out of stock" },
   ];
 
@@ -142,12 +143,13 @@ export default async function ProductPage({ params }: PageProps) {
             {upgrade ? <UpgradeCard offer={upgrade} /> : null}
 
             <ul className="mt-6 divide-y divide-line rounded-2xl border border-line">
-              {facts.map(({ icon: Icon, term, value }) => (
+              {facts.map(({ icon: Icon, term, value, detail }) => (
                 <li key={term} className="flex items-center gap-3.5 px-4 py-3.5">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted text-fg"><Icon size={19} aria-hidden="true" /></span>
                   <span>
                     <span className="block text-[13px] text-subtle">{term}</span>
                     <span className="block text-[14.5px] font-semibold">{value}</span>
+                    {detail ? <span className="block text-[13px] text-subtle">{detail}</span> : null}
                   </span>
                 </li>
               ))}

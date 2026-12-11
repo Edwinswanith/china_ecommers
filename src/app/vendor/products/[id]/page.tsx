@@ -34,7 +34,7 @@ export default async function EditProductPage({ params }: PageProps) {
     <>
       <Link href="/vendor/products" className="inline-flex items-center gap-1 text-[14px] font-medium text-subtle transition-colors hover:text-fg">← Products</Link>
       <div className="mt-3"><PageHeader eyebrow="Edit product" title={product.name} /></div>
-      <ProductForm categories={categories} product={product} />
+      <ProductForm categories={categories} product={product} vendorCountry={vendor.countryCode} hasBusinessAddress={Boolean(vendor.address?.trim())} />
       <UpgradeEditor productId={product.id} productPriceMinor={product.priceMinor} currency={product.currency} choices={upgradeChoices} current={upgrade} />
     </>
   );

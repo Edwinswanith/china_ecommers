@@ -20,6 +20,7 @@ export default async function VendorLayout({ children }: { children: React.React
         { href: "/vendor", label: "Overview", icon: "overview", exact: true },
         { href: "/vendor/orders", label: "Orders", icon: "orders", count: open },
         { href: "/vendor/products", label: "Products", icon: "products" },
+        { href: "/vendor/business", label: "Business details", icon: "settings" },
       ]}
     >
       {vendor.status === "suspended" ? (

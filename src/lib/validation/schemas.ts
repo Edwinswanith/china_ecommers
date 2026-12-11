@@ -75,6 +75,9 @@ export const shipmentUpdateSchema = z.object({
 
 const money = (label: string) => z.string().trim().regex(/^\d{1,6}(\.\d{1,2})?$/, `${label} must be a number like 2499 or 2499.50.`);
 
+/** GST slabs a vendor can choose, in percent. Empty means "use the collection's demo rate". */
+export const GST_RATE_CHOICES = ["", "0", "5", "12", "18", "28"] as const;
+
 export const productSchema = z.object({
   name: trimmed(3, 90, "Name"),
   tagline: trimmed(10, 140, "Tagline"),
@@ -89,6 +92,17 @@ export const productSchema = z.object({
   specs: z.string().max(2400).optional().default(""),
   faqs: z.string().max(4000).optional().default(""),
   status: z.enum(["active", "draft"]),
+  originCountry: z.string().refine((c) => c in VENDOR_COUNTRIES, "Choose the country the product was made in."),
+  hsnCode: z.union([z.literal(""), z.string().trim().regex(/^\d{4,8}$/, "An HSN code is 4 to 8 digits.")]).optional().default(""),
+  gstRate: z.enum(GST_RATE_CHOICES, "Choose a GST rate.").optional().default(""),
+});
+
+/** GSTIN: 2-digit state code, 10-character PAN, entity number, "Z", check character. */
+const GSTIN_PATTERN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+export const businessDetailsSchema = z.object({
+  address: trimmed(15, 300, "Business address"),
+  gstin: z.union([z.literal(""), z.string().trim().toUpperCase().regex(GSTIN_PATTERN, "Enter a 15-character GSTIN, or leave it empty.")]).optional().default(""),
 });
 
 export type AddressInput = z.infer<typeof addressSchema>;

@@ -13,13 +13,19 @@ import type { Category, Product } from "@/lib/db/schema";
 import { fromMinor } from "@/lib/domain/money";
 import { EMPTY_FORM_STATE } from "@/lib/form-state";
 import { formatFaqs, formatHighlights, formatSpecs } from "@/lib/validation/product-text";
+import { GST_RATE_CHOICES } from "@/lib/validation/schemas";
+import { VENDOR_COUNTRIES } from "@/lib/config/markets";
 
 interface ProductFormProps {
   categories: readonly Category[];
   product?: Product;
+  /** The vendor's own country, the starting choice for country of origin. */
+  vendorCountry: string;
+  /** False until the vendor adds a business address; products can only be saved as drafts until then. */
+  hasBusinessAddress: boolean;
 }
 
-export function ProductForm({ categories, product }: ProductFormProps) {
+export function ProductForm({ categories, product, vendorCountry, hasBusinessAddress }: ProductFormProps) {
   const [state, action] = useActionState(saveProductAction, EMPTY_FORM_STATE);
   const errors = state.fieldErrors ?? {};
 
@@ -79,7 +85,24 @@ export function ProductForm({ categories, product }: ProductFormProps) {
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </SelectField>
-          <SelectField label="Visibility" name="status" defaultValue={product?.status === "draft" ? "draft" : "active"} hint="Live products appear on the store immediately." error={errors.status}>
+          <SelectField label="Country of origin" name="originCountry" required defaultValue={product?.originCountry ?? vendorCountry} hint="Where the product was made. Shown on the product page." error={errors.originCountry}>
+            {Object.entries(VENDOR_COUNTRIES).map(([code, name]) => (
+              <option key={code} value={code}>{name}</option>
+            ))}
+          </SelectField>
+          <TextField label="HSN code (optional)" name="hsnCode" inputMode="numeric" maxLength={8} defaultValue={product?.hsnCode ?? ""} hint="Printed on invoices. Leave empty to use the collection's demo code." error={errors.hsnCode} />
+          <SelectField label="GST rate" name="gstRate" defaultValue={product?.gstRateBps == null ? "" : String(product.gstRateBps / 100)} hint="Prices include GST. Used to work out the tax on invoices." error={errors.gstRate}>
+            <option value="">Collection default (demo)</option>
+            {GST_RATE_CHOICES.filter(Boolean).map((rate) => (
+              <option key={rate} value={rate}>{rate}%</option>
+            ))}
+          </SelectField>
+          {hasBusinessAddress ? null : (
+            <p className="rounded-xl bg-amber-50 p-3.5 text-[13.5px] text-amber-900">
+              Add your business address under <Link href="/vendor/business" className="font-semibold underline underline-offset-2">Business details</Link> before publishing. Until then you can save products as drafts.
+            </p>
+          )}
+          <SelectField label="Visibility" name="status" defaultValue={product?.status === "draft" || !hasBusinessAddress ? "draft" : "active"} hint="Live products appear on the store immediately." error={errors.status}>
             <option value="active">Live on the store</option>
             <option value="draft">Draft (hidden)</option>
           </SelectField>

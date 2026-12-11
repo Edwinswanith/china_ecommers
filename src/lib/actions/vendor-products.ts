@@ -79,6 +79,10 @@ export async function saveProductAction(_prev: FormState, formData: FormData): P
   if (images.length === 0 && input.status === "active") {
     return { ok: false, fieldErrors: { images: "Add at least one photo before publishing." } };
   }
+  // Shoppers must see who is selling and from where, so a listing cannot go live without the seller's address.
+  if (input.status === "active" && !vendor.address?.trim()) {
+    return { ok: false, message: "Add your business address under Business details before publishing. You can save this product as a draft meanwhile." };
+  }
 
   const values = {
     categoryId: input.categoryId,
@@ -94,6 +98,9 @@ export async function saveProductAction(_prev: FormState, formData: FormData): P
     compareAtMinor,
     stock: input.stock,
     weightGrams: input.weightGrams,
+    originCountry: input.originCountry,
+    hsnCode: input.hsnCode || null,
+    gstRateBps: input.gstRate === "" ? null : Number(input.gstRate) * 100,
     status: input.status,
     updatedAt: new Date(),
   };
@@ -112,7 +119,6 @@ export async function saveProductAction(_prev: FormState, formData: FormData): P
       vendorId: vendor.id,
       slug: await uniqueProductSlug(input.name),
       currency: "INR",
-      originCountry: vendor.countryCode,
       ratingSum: 0,
       ratingCount: 0,
       createdAt: values.updatedAt,

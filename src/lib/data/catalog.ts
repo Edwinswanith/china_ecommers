@@ -4,7 +4,7 @@ import { byId, fromDoc, getDb, type Db, type Doc } from "@/lib/db/client";
 import type { Category, Product } from "@/lib/db/schema";
 
 export interface ProductListing extends Product {
-  readonly vendor: { readonly name: string; readonly slug: string; readonly countryCode: string; readonly city: string };
+  readonly vendor: { readonly name: string; readonly slug: string; readonly countryCode: string; readonly city: string; readonly address: string | null };
   readonly category: { readonly name: string; readonly slug: string };
 }
 
@@ -43,7 +43,7 @@ async function toListings(db: Db, docs: ReadonlyArray<Doc<Product>>): Promise<Pr
     return [
       {
         ...product,
-        vendor: { name: vendor.name, slug: vendor.slug, countryCode: vendor.countryCode, city: vendor.city },
+        vendor: { name: vendor.name, slug: vendor.slug, countryCode: vendor.countryCode, city: vendor.city, address: vendor.address?.trim() || null },
         category: { name: category.name, slug: category.slug },
       },
     ];
