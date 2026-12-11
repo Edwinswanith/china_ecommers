@@ -21,9 +21,9 @@ export function TotalsBlock({ order }: { order: Order }) {
   const paid = order.paymentStatus === "paid";
   return (
     <dl className="space-y-2.5 text-[14.5px]">
-      <div className="flex justify-between"><dt>Subtotal</dt><dd className="num">{formatMoney(order.subtotalMinor, order.currency)}</dd></div>
-      <div className="flex justify-between text-subtle"><dt>Shipping</dt><dd className="num">{order.shippingMinor > 0 ? formatMoney(order.shippingMinor, order.currency) : "—"}</dd></div>
-      <div className="flex justify-between text-subtle"><dt>Duties &amp; taxes</dt><dd className="num">{order.dutiesMinor > 0 ? formatMoney(order.dutiesMinor, order.currency) : "—"}</dd></div>
+      <div className="flex justify-between"><dt>Items</dt><dd className="num">{formatMoney(order.subtotalMinor, order.currency)}</dd></div>
+      <div className="flex justify-between text-subtle"><dt>Delivery</dt><dd className="num">{order.shippingMinor > 0 ? formatMoney(order.shippingMinor, order.currency) : "Free"}</dd></div>
+      <div className="flex justify-between text-subtle"><dt>Duties</dt><dd className="num">{order.dutiesMinor > 0 ? formatMoney(order.dutiesMinor, order.currency) : "Included"}</dd></div>
       <div className="flex justify-between border-t border-line pt-3 text-[16px] font-bold"><dt>Total</dt><dd className="num">{formatMoney(order.totalMinor, order.currency)}</dd></div>
       <div className="flex justify-between pt-1 text-[13.5px] text-subtle">
         <dt>Payment</dt>

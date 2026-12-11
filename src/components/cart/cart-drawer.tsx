@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { loadRecommendations, type ProductTile } from "@/lib/actions/recommendations";
 import { formatMoney } from "@/lib/domain/money";
+import { FreeDeliveryNudge } from "./order-totals";
 import { discountPercent } from "@/lib/domain/recommendations";
 import { ProductImage } from "../product-image";
 import { closeCartDrawer, useCartDrawer } from "./cart-drawer-store";
@@ -92,9 +93,13 @@ function DrawerBody({ added }: { added: ReturnType<typeof useCartDrawer>["added"
         <div className="mt-5 rounded-2xl bg-muted p-4">
           <div className="flex items-baseline justify-between text-[14.5px]">
             <span className="text-subtle">Cart · {units} {units === 1 ? "item" : "items"}</span>
-            <span className="num text-[18px] font-bold">{data.loading && data.rows.length === 0 ? "…" : formatMoney(data.subtotalMinor, data.currency)}</span>
+            <span className="num text-[18px] font-bold">{data.loading && data.rows.length === 0 ? "…" : formatMoney(data.quote.totalMinor, data.currency)}</span>
           </div>
-          <p className="mt-1 text-[12.5px] text-subtle">Shipping and duties are shown at checkout.</p>
+          <p className="mt-1 text-[12.5px] text-subtle">
+            {data.pricing === null ? "Including delivery." : data.quote.freeShipping ? "Includes free delivery." : `Includes ${formatMoney(data.quote.shippingMinor, data.currency)} delivery.`}
+            {data.pricing?.rules.dutyMode === "included" ? " Duties included." : ""}
+          </p>
+          <FreeDeliveryNudge data={data} className="mt-3 bg-surface" />
           <Link href="/checkout" onClick={closeCartDrawer} className="btn btn-primary btn-lg mt-4 w-full">
             <Lock size={16} aria-hidden="true" /> Checkout <ArrowRight size={17} aria-hidden="true" />
           </Link>

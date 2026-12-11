@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { prepare } from "./helpers";
 
@@ -32,8 +33,17 @@ test("a guest can browse, add from the drawer, and place an order", async ({ pag
     await expect(page.getByRole("link", { name: /checkout/i }).first()).toBeVisible();
   });
 
-  await test.step("check out as a guest", async () => {
+  await test.step("checkout shows delivery and duties, with readable text", async () => {
     await page.goto("/checkout");
+    const summary = page.getByRole("complementary", { name: "Order summary" });
+    await expect(summary.getByText("Delivery", { exact: true }).first()).toBeVisible();
+    await expect(summary.getByText(/Included in prices|Estimated duties/).first()).toBeVisible();
+    await page.waitForTimeout(800);
+    const contrast = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    expect(contrast.violations.flatMap((v) => v.nodes.map((n) => n.target.join(" "))), "checkout has low-contrast text").toEqual([]);
+  });
+
+  await test.step("check out as a guest", async () => {
     await page.getByLabel("Email").fill("e2e.guest@example.com");
     await page.getByLabel("Full name").fill("Test Shopper");
     await page.getByLabel("Mobile number").fill("9876543210");

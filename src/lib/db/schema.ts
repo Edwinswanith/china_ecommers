@@ -120,6 +120,8 @@ export interface Order {
   shippingMinor: number;
   dutiesMinor: number;
   totalMinor: number;
+  /** The money-settings version that priced this order. Absent on orders placed before settings existed. */
+  settingsVersionId?: string | null;
   paymentStatus: PaymentStatus;
   paymentProvider: string;
   paymentRef: string | null;
@@ -134,6 +136,8 @@ export interface VendorOrder {
   vendorId: string;
   status: FulfillmentStatus;
   subtotalMinor: number;
+  /** This seller's delivery charge. Absent on orders placed before delivery was charged. */
+  shippingMinor?: number;
   packageCount: number | null;
   weightGrams: number | null;
   lengthCm: number | null;

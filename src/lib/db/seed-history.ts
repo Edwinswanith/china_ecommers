@@ -1,4 +1,5 @@
 import { buildOrderDraft, type CartLine, type PricedProduct } from "@/lib/domain/cart";
+import { NO_CHARGES } from "@/lib/domain/store-settings";
 import type { FulfillmentStatus } from "@/lib/domain/fulfillment";
 import { newId, type Doc } from "./client";
 import type { FulfillmentEvent, Order, OrderItem, Product, ShippingAddress, VendorOrder } from "./schema";
@@ -157,7 +158,7 @@ export function buildOrderHistory({ now, products, vendorKeyById, customers }: B
       const chosen = new Map<string, number>();
       while (chosen.size < lineCount) chosen.set(pickProduct().id, random() < 0.8 ? 1 : 2);
       const lines: CartLine[] = [...chosen].map(([productId, quantity]) => ({ productId, quantity }));
-      const result = buildOrderDraft(lines, catalog);
+      const result = buildOrderDraft(lines, catalog, NO_CHARGES);
       if (!result.ok) throw new Error(`Generated order is invalid: ${result.errors.join(" ")}`);
       const { draft } = result;
 

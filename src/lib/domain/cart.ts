@@ -1,3 +1,6 @@
+import { quoteOrder } from "./order-quote";
+import type { PricingRules } from "./store-settings";
+
 export interface CartLine {
   readonly productId: string;
   readonly quantity: number;
@@ -29,15 +32,17 @@ export interface DraftShipment {
   readonly vendorId: string;
   readonly items: readonly DraftItem[];
   readonly subtotalMinor: number;
+  /** This seller's delivery charge. */
+  readonly shippingMinor: number;
 }
 
 export interface OrderDraft {
   readonly currency: string;
   readonly shipments: readonly DraftShipment[];
   readonly subtotalMinor: number;
-  /** Placeholder until the logistics team supplies rates. */
+  /** Delivery for every seller, from the store's money settings. */
   readonly shippingMinor: number;
-  /** Placeholder until the customs team supplies duty calculation. */
+  /** Zero when prices include duties; otherwise the estimate. */
   readonly dutiesMinor: number;
   readonly totalMinor: number;
 }
@@ -62,7 +67,7 @@ function mergeLines(lines: readonly CartLine[]): CartLine[] {
  * Validate a cart against current catalogue data and split it into one
  * shipment per vendor. Prices always come from `catalog`, never the client.
  */
-export function buildOrderDraft(lines: readonly CartLine[], catalog: readonly PricedProduct[]): OrderDraftResult {
+export function buildOrderDraft(lines: readonly CartLine[], catalog: readonly PricedProduct[], rules: PricingRules): OrderDraftResult {
   if (lines.length === 0) return { ok: false, errors: ["Your cart is empty."] };
 
   const byId = new Map(catalog.map((p) => [p.id, p]));
@@ -99,10 +104,11 @@ export function buildOrderDraft(lines: readonly CartLine[], catalog: readonly Pr
   if (currencies.size > 1) errors.push("Items priced in different currencies cannot be ordered together.");
   if (errors.length > 0) return { ok: false, errors };
 
-  const vendorIds = [...new Set(items.map((i) => i.vendorId))];
-  const shipments: DraftShipment[] = vendorIds.map((vendorId) => {
-    const vendorItems = items
-      .filter((i) => i.vendorId === vendorId)
+  const quote = quoteOrder(items, rules);
+  const shipments: DraftShipment[] = quote.sellers.map((seller) => ({
+    vendorId: seller.vendorId,
+    items: items
+      .filter((i) => i.vendorId === seller.vendorId)
       .map((i): DraftItem => ({
         productId: i.productId,
         name: i.name,
@@ -110,29 +116,23 @@ export function buildOrderDraft(lines: readonly CartLine[], catalog: readonly Pr
         unitPriceMinor: i.unitPriceMinor,
         quantity: i.quantity,
         lineTotalMinor: i.lineTotalMinor,
-      }));
-    return {
-      vendorId,
-      items: vendorItems,
-      subtotalMinor: vendorItems.reduce((sum, i) => sum + i.lineTotalMinor, 0),
-    };
-  });
+      })),
+    subtotalMinor: seller.itemsMinor,
+    shippingMinor: seller.shippingMinor,
+  }));
 
-  const subtotalMinor = shipments.reduce((sum, s) => sum + s.subtotalMinor, 0);
-  if (subtotalMinor > MAX_ORDER_TOTAL_MINOR) {
+  if (quote.totalMinor > MAX_ORDER_TOTAL_MINOR) {
     return { ok: false, errors: ["This order is too large to place online. Please split it into smaller orders."] };
   }
-  const shippingMinor = 0;
-  const dutiesMinor = 0;
   return {
     ok: true,
     draft: {
       currency: items[0].currency,
       shipments,
-      subtotalMinor,
-      shippingMinor,
-      dutiesMinor,
-      totalMinor: subtotalMinor + shippingMinor + dutiesMinor,
+      subtotalMinor: quote.itemsMinor,
+      shippingMinor: quote.shippingMinor,
+      dutiesMinor: quote.dutiesMinor,
+      totalMinor: quote.totalMinor,
     },
   };
 }

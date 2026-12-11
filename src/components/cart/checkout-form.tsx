@@ -8,6 +8,7 @@ import { analyticsSessionId, track } from "@/lib/analytics/track";
 import { placeOrderAction } from "@/lib/actions/checkout";
 import { countryName, INDIAN_STATES } from "@/lib/config/markets";
 import { formatMoney } from "@/lib/domain/money";
+import { FreeDeliveryNudge, OrderTotals } from "./order-totals";
 import { SelectField, TextField } from "../forms/field";
 import { cart } from "./cart-store";
 import { useCartProducts } from "./use-cart-products";
@@ -51,7 +52,7 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
     const address = Object.fromEntries(new FormData(event.currentTarget));
     const lines = data.rows.map((r) => ({ productId: r.line.productId, quantity: r.line.quantity }));
     startTransition(async () => {
-      const result = await placeOrderAction(lines, address, analyticsSessionId());
+      const result = await placeOrderAction(lines, address, analyticsSessionId(), data.quote.totalMinor);
       if (result.ok) {
         setPlaced(true);
         cart.clear();
@@ -65,10 +66,11 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
     });
   };
 
-  const groups = [...new Set(data.rows.map((r) => r.product.vendorName))].map((vendorName) => ({
-    vendorName,
-    rows: data.rows.filter((r) => r.product.vendorName === vendorName),
-  }));
+  // One group per seller, in the same order as the quote, each with its own delivery charge.
+  const groups = data.quote.sellers.map((seller) => {
+    const rows = data.rows.filter((r) => r.product.vendorId === seller.vendorId);
+    return { vendorName: rows[0]?.product.vendorName ?? "Seller", rows, shippingMinor: seller.shippingMinor };
+  });
 
   return (
     <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
@@ -144,16 +146,18 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
                     <span className="num">{formatMoney(product.priceMinor * line.quantity, product.currency)}</span>
                   </li>
                 ))}
+                {data.pricing ? (
+                  <li className="flex justify-between gap-4 text-[13.5px] text-subtle">
+                    <span>Delivery</span>
+                    <span className="num">{group.shippingMinor === 0 ? "Free" : formatMoney(group.shippingMinor, data.currency)}</span>
+                  </li>
+                ) : null}
               </ul>
             </div>
           ))}
         </div>
-        <dl className="mt-5 space-y-3 border-t border-line pt-4 text-[15px]">
-          <div className="flex justify-between"><dt>Subtotal</dt><dd className="num">{formatMoney(data.subtotalMinor, data.currency)}</dd></div>
-          <div className="flex justify-between text-subtle"><dt>Shipping</dt><dd>To be confirmed</dd></div>
-          <div className="flex justify-between text-subtle"><dt>Duties and taxes</dt><dd>To be confirmed</dd></div>
-          <div className="flex justify-between border-t border-line pt-4 text-[17px] font-bold"><dt>Total</dt><dd className="num">{formatMoney(data.subtotalMinor, data.currency)}</dd></div>
-        </dl>
+        <OrderTotals data={data} itemsLabel="Items" className="mt-5 border-t border-line pt-4" />
+        <FreeDeliveryNudge data={data} className="mt-4" />
         {errors.length > 0 ? (
           <ul role="alert" className="animate-fade mt-4 space-y-1 rounded-xl bg-red-50 p-3.5 text-[14px] font-medium text-danger">
             {errors.map((error) => (

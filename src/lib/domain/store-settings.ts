@@ -57,6 +57,17 @@ const BPS = 10_000;
 /** Rounds half up, so ₹0.50 of commission is ₹1, never a fraction of a paisa. */
 const applyRate = (amountMinor: number, bps: number): number => Math.round((amountMinor * bps) / BPS);
 
+/** The parts of the settings a shopper's browser may see. Commission rates stay on the server. */
+export type PricingRules = Pick<MoneySettings, "shippingPerSellerMinor" | "freeShippingThresholdMinor" | "dutyMode" | "dutyRateBps">;
+
+export function pricingRulesOf(settings: MoneySettings): PricingRules {
+  const { shippingPerSellerMinor, freeShippingThresholdMinor, dutyMode, dutyRateBps } = settings;
+  return { shippingPerSellerMinor, freeShippingThresholdMinor, dutyMode, dutyRateBps };
+}
+
+/** No delivery charge and no duties: for historic seed orders placed before charges existed. */
+export const NO_CHARGES: PricingRules = { shippingPerSellerMinor: 0, freeShippingThresholdMinor: null, dutyMode: "included", dutyRateBps: 0 };
+
 export interface ShippingQuote {
   readonly perSellerMinor: number;
   readonly sellerCount: number;
@@ -66,7 +77,7 @@ export interface ShippingQuote {
   readonly amountToFreeMinor: number | null;
 }
 
-export function quoteShipping(sellerCount: number, itemsSubtotalMinor: number, settings: MoneySettings): ShippingQuote {
+export function quoteShipping(sellerCount: number, itemsSubtotalMinor: number, settings: PricingRules): ShippingQuote {
   const sellers = Math.max(0, Math.floor(sellerCount));
   const threshold = settings.freeShippingThresholdMinor;
   const free = sellers === 0 || settings.shippingPerSellerMinor === 0 || (threshold !== null && itemsSubtotalMinor >= threshold);
@@ -81,7 +92,7 @@ export function quoteShipping(sellerCount: number, itemsSubtotalMinor: number, s
 }
 
 /** Duties added on top of the price. Zero when prices already include them. */
-export function estimateDuties(itemsSubtotalMinor: number, settings: MoneySettings): number {
+export function estimateDuties(itemsSubtotalMinor: number, settings: PricingRules): number {
   return settings.dutyMode === "estimated" ? applyRate(itemsSubtotalMinor, settings.dutyRateBps) : 0;
 }
 

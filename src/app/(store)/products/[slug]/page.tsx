@@ -12,6 +12,8 @@ import { ProductReviews } from "@/components/product-reviews";
 import { RatingSummary } from "@/components/rating";
 import { BundlePicker } from "@/components/shop/bundle-picker";
 import { UpgradeCard } from "@/components/shop/upgrade-card";
+import { DeliveryNote } from "@/components/shop/delivery-note";
+import { getMoneySettings } from "@/lib/data/settings";
 import { RecentlyViewed, TrackView } from "@/components/shop/recently-viewed";
 import { absoluteUrl } from "@/lib/config/brand";
 import { countryName } from "@/lib/config/markets";
@@ -60,11 +62,12 @@ export default async function ProductPage({ params }: PageProps) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
   // Suggestions, proof and the upgrade are extras: each gets a time limit and a fallback, so the page always loads.
-  const [reviews, suggestions, signals, upgrade] = await Promise.all([
+  const [reviews, suggestions, signals, upgrade, moneySettings] = await Promise.all([
     listReviews(product.id),
     settleWithin(listRecommendations([product.id], BUNDLE_EXTRAS + RELATED_COUNT), OPTIONAL_MS, [], "Product page suggestions"),
     settleWithin(getSalesSignals(), OPTIONAL_MS, NO_SALES_SIGNALS, "Product page sales signals"),
     settleWithin(getUpgradeOffer(product), OPTIONAL_MS, null, "Product page upgrade"),
+    getMoneySettings(),
   ]);
   // Only products other buyers really put in the same order make the bundle; the rest are "You may also like".
   const bundle = product.stock > 0 ? suggestions.filter((s) => s.reason === "bought-together").slice(0, BUNDLE_EXTRAS) : [];
@@ -125,9 +128,7 @@ export default async function ProductPage({ params }: PageProps) {
                 </>
               ) : null}
             </div>
-            <p className="mt-1 text-[13.5px] text-subtle">
-              Price in Indian rupees. <Link href="/policies/shipping" className="underline underline-offset-2 hover:text-fg">Shipping and duties</Link>
-            </p>
+            <DeliveryNote settings={moneySettings} currency={product.currency} />
 
             {proof ? (
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[13.5px] font-semibold text-accent-text">

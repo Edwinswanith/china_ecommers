@@ -8,6 +8,7 @@ import { countryName } from "@/lib/config/markets";
 import { MAX_QUANTITY_PER_LINE } from "@/lib/domain/cart";
 import { ProductImage } from "../product-image";
 import { AnimatedNumber } from "../ui/animated-number";
+import { FreeDeliveryNudge, OrderTotals } from "./order-totals";
 import { showToast } from "../ui/toast";
 import { cart } from "./cart-store";
 import { useCartProducts } from "./use-cart-products";
@@ -138,15 +139,12 @@ export function CartView() {
 
       <aside className="h-fit rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-card)] lg:sticky lg:top-32 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto" aria-label="Order summary">
         <h2 className="text-[18px] font-bold tracking-tight">Order summary</h2>
-        <dl className="mt-5 space-y-3 text-[15px]">
-          <div className="flex justify-between"><dt className="text-subtle">Items ({units})</dt><dd className="num font-medium"><AnimatedNumber value={data.subtotalMinor} format="money" currency={data.currency} /></dd></div>
-          <div className="flex justify-between"><dt className="text-subtle">Shipping</dt><dd className="text-subtle">Shown at checkout</dd></div>
-          <div className="flex justify-between border-t border-line pt-4 text-[17px] font-bold"><dt>Total</dt><dd className="num"><AnimatedNumber value={data.subtotalMinor} format="money" currency={data.currency} /></dd></div>
-        </dl>
+        <OrderTotals data={data} itemsLabel={`Items (${units})`} animated className="mt-5" />
+        <FreeDeliveryNudge data={data} className="mt-4" />
         {vendorCount > 1 ? (
           <p className="mt-4 flex gap-2.5 rounded-xl bg-brand-soft p-3 text-[13.5px] leading-snug text-brand-dark">
             <Info size={17} className="mt-px shrink-0" aria-hidden="true" />
-            Your items come from {vendorCount} sellers, so they will arrive in {vendorCount} separate deliveries.
+            Your items come from {vendorCount} sellers, so they arrive in {vendorCount} separate deliveries, each with its own delivery charge.
           </p>
         ) : null}
         <div ref={summary} className="mt-6">
@@ -169,7 +167,7 @@ export function CartView() {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[13.5px] font-medium text-subtle">Total · {units} {units === 1 ? "item" : "items"}</p>
-            <p className="num text-[17px] font-bold leading-tight"><AnimatedNumber value={data.subtotalMinor} format="money" currency={data.currency} /></p>
+            <p className="num text-[17px] font-bold leading-tight"><AnimatedNumber value={data.quote.totalMinor} format="money" currency={data.currency} /></p>
           </div>
           {blocked ? (
             <button className="btn btn-primary shrink-0" disabled>Update cart</button>

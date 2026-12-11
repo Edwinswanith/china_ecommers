@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatMoney, roundToWholeUnits, toMinor } from "../money";
 import { buildOrderDraft, type CartLine, type PricedProduct } from "../cart";
+import { DEMO_MONEY_SETTINGS, NO_CHARGES, pricingRulesOf } from "../store-settings";
 import { canTransition, nextStatuses, rollupOrderStatus, validateShipReadiness } from "../fulfillment";
 import { findReviewablePurchase, ratingAverage, ratingTotalsAfterModeration, type PurchaseRecord } from "../reviews";
 
@@ -52,7 +53,7 @@ describe("buildOrderDraft", () => {
       { productId: "p2", quantity: 1 },
       { productId: "p3", quantity: 1 },
     ];
-    const result = buildOrderDraft(lines, catalog);
+    const result = buildOrderDraft(lines, catalog, NO_CHARGES);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.draft.shipments).toHaveLength(2);
@@ -63,6 +64,14 @@ describe("buildOrderDraft", () => {
     expect(result.draft.totalMinor).toBe(500_00);
   });
 
+  it("adds each seller's delivery charge from the money settings", () => {
+    const result = buildOrderDraft([{ productId: "p1", quantity: 1 }, { productId: "p2", quantity: 1 }], catalog, pricingRulesOf(DEMO_MONEY_SETTINGS));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.draft.shipments.map((s) => s.shippingMinor)).toEqual([9_900, 9_900]);
+    expect(result.draft).toMatchObject({ subtotalMinor: 35_000, shippingMinor: 19_800, dutiesMinor: 0, totalMinor: 54_800 });
+  });
+
   it("merges duplicate lines for the same product", () => {
     const result = buildOrderDraft(
       [
@@ -70,20 +79,21 @@ describe("buildOrderDraft", () => {
         { productId: "p1", quantity: 2 },
       ],
       catalog,
+      NO_CHARGES,
     );
     expect(result.ok && result.draft.shipments[0].items[0].quantity).toBe(3);
   });
 
   it("rejects an empty cart", () => {
-    expect(buildOrderDraft([], catalog)).toMatchObject({ ok: false });
+    expect(buildOrderDraft([], catalog, NO_CHARGES)).toMatchObject({ ok: false });
   });
 
   it("rejects unknown, unavailable and out-of-stock products", () => {
-    expect(buildOrderDraft([{ productId: "nope", quantity: 1 }], catalog).ok).toBe(false);
+    expect(buildOrderDraft([{ productId: "nope", quantity: 1 }], catalog, NO_CHARGES).ok).toBe(false);
     const off = [product({ purchasable: false })];
-    expect(buildOrderDraft([{ productId: "p1", quantity: 1 }], off).ok).toBe(false);
+    expect(buildOrderDraft([{ productId: "p1", quantity: 1 }], off, NO_CHARGES).ok).toBe(false);
     const low = [product({ stock: 1 })];
-    const result = buildOrderDraft([{ productId: "p1", quantity: 2 }], low);
+    const result = buildOrderDraft([{ productId: "p1", quantity: 2 }], low, NO_CHARGES);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.errors[0]).toContain("Only 1 left");
   });
@@ -96,6 +106,7 @@ describe("buildOrderDraft", () => {
         { productId: "p2", quantity: 1 },
       ],
       mixed,
+      NO_CHARGES,
     );
     expect(result.ok).toBe(false);
   });
@@ -103,7 +114,7 @@ describe("buildOrderDraft", () => {
   it("does not mutate its inputs", () => {
     const lines: CartLine[] = [{ productId: "p1", quantity: 1 }];
     const snapshot = JSON.stringify(lines);
-    buildOrderDraft(lines, catalog);
+    buildOrderDraft(lines, catalog, NO_CHARGES);
     expect(JSON.stringify(lines)).toBe(snapshot);
   });
 });
@@ -201,8 +212,8 @@ describe("safeNextPath", () => {
 describe("order size cap", () => {
   it("rejects orders above the maximum total", () => {
     const pricey = [product({ priceMinor: MAX_ORDER_TOTAL_MINOR / 5, stock: 10 })];
-    expect(buildOrderDraft([{ productId: "p1", quantity: 5 }], pricey).ok).toBe(true);
-    expect(buildOrderDraft([{ productId: "p1", quantity: 6 }], pricey).ok).toBe(false);
+    expect(buildOrderDraft([{ productId: "p1", quantity: 5 }], pricey, NO_CHARGES).ok).toBe(true);
+    expect(buildOrderDraft([{ productId: "p1", quantity: 6 }], pricey, NO_CHARGES).ok).toBe(false);
   });
 });
 

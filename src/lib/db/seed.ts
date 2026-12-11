@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { buildOrderDraft, type CartLine, type PricedProduct } from "@/lib/domain/cart";
+import { NO_CHARGES } from "@/lib/domain/store-settings";
 import type { FulfillmentStatus } from "@/lib/domain/fulfillment";
 import { newId, type Db } from "./client";
 import { insertOrder } from "./order-writer";
@@ -165,7 +166,7 @@ export async function seed(db: Db): Promise<void> {
   // The named, staged orders the walkthrough script refers to.
   for (const [index, seedOrder] of SEED_ORDERS.entries()) {
     const lines: CartLine[] = seedOrder.lines.map(([slug, quantity]) => ({ productId: bySlug.get(slug)!.id, quantity }));
-    const result = buildOrderDraft(lines, catalog);
+    const result = buildOrderDraft(lines, catalog, NO_CHARGES);
     if (!result.ok) throw new Error(`Seed order invalid: ${result.errors.join(" ")}`);
     const created = await insertOrder(db, {
       customerId: customerId.get(seedOrder.customer)!,

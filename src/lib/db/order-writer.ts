@@ -17,6 +17,8 @@ export interface NewOrderInput {
   readonly draft: OrderDraft;
   readonly shippingAddress: ShippingAddress;
   readonly payment: PaymentResult;
+  /** The money-settings version used to price the order, or null for the built-in demo figures. */
+  readonly settingsVersionId?: string | null;
 }
 
 export interface CreatedOrder {
@@ -64,6 +66,7 @@ export async function insertOrder(db: Db, input: NewOrderInput): Promise<Created
         shippingMinor: draft.shippingMinor,
         dutiesMinor: draft.dutiesMinor,
         totalMinor: draft.totalMinor,
+        settingsVersionId: input.settingsVersionId ?? null,
         paymentStatus: input.payment.status,
         paymentProvider: input.payment.provider,
         paymentRef: input.payment.reference,
@@ -84,6 +87,7 @@ export async function insertOrder(db: Db, input: NewOrderInput): Promise<Created
           vendorId: shipment.vendorId,
           status: "new",
           subtotalMinor: shipment.subtotalMinor,
+          shippingMinor: shipment.shippingMinor,
           packageCount: null,
           weightGrams: null,
           lengthCm: null,
