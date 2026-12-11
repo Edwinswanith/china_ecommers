@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { OrderDraft } from "@/lib/domain/cart";
+import type { CommissionResult } from "@/lib/domain/store-settings";
 import { newId, withTransaction, type Db } from "./client";
 import type { ShippingAddress } from "./schema";
 
@@ -32,6 +33,13 @@ export class OutOfStockError extends Error {
     super(`${productName} just sold out. Please update your cart.`);
     this.name = "OutOfStockError";
   }
+}
+
+/** Stored commission fields for a line, when the draft carries commission. */
+function commissionFields(item: object): { commissionBps?: number; commissionMinor?: number; commissionSource?: CommissionResult["source"] } {
+  if (!("commission" in item)) return {};
+  const commission = item.commission as CommissionResult;
+  return { commissionBps: commission.bps, commissionMinor: commission.amountMinor, commissionSource: commission.source };
 }
 
 const NUMBER_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -114,6 +122,7 @@ export async function insertOrder(db: Db, input: NewOrderInput): Promise<Created
           image: item.image,
           unitPriceMinor: item.unitPriceMinor,
           quantity: item.quantity,
+          ...commissionFields(item),
         })),
         { session },
       );

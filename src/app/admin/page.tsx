@@ -7,7 +7,8 @@ import { RecommendationPanel } from "@/components/dashboard/recommendation-panel
 import { SalesAnalytics } from "@/components/dashboard/sales-analytics";
 import { PageHeader, StatTile } from "@/components/dashboard/shell";
 import { countryName } from "@/lib/config/markets";
-import { getFulfilmentSpeed, getSalesHistory, getTopProducts, getVendorSalesHistory, HISTORY_DAYS } from "@/lib/data/analytics";
+import { getEarnings, getFulfilmentSpeed, getSalesHistory, getTopProducts, getVendorSalesHistory, HISTORY_DAYS } from "@/lib/data/analytics";
+import { getMoneySettings } from "@/lib/data/settings";
 import { getAdminOverview, listAllOrders, listVendorSales, salesByCountry } from "@/lib/data/admin";
 import { getAdminScope } from "@/lib/data/admin-scope";
 import { getPlacementSummary } from "@/lib/data/events";
@@ -36,7 +37,7 @@ export default async function AdminOverviewPage({ searchParams }: AdminOverviewP
   const range = resolveRange(params, today);
   const view = resolveView(params.view, range.days);
   const { resolved, label } = await getAdminScope();
-  const [overview, vendorSales, recentOrders, history, topProducts, vendorTrend, speed, placements] = await Promise.all([
+  const [overview, vendorSales, recentOrders, history, topProducts, vendorTrend, speed, placements, earnings, moneySettings] = await Promise.all([
     getAdminOverview(resolved),
     listVendorSales(resolved),
     listAllOrders(6, resolved),
@@ -45,6 +46,8 @@ export default async function AdminOverviewPage({ searchParams }: AdminOverviewP
     getVendorSalesHistory(daysBetween(range.startDay, today) + 1, resolved),
     getFulfilmentSpeed(resolved),
     getPlacementSummary(range),
+    getEarnings(resolved, range),
+    getMoneySettings(),
   ]);
   const countries = salesByCountry(vendorSales);
   const pending = overview.shipments.new + overview.shipments.accepted + overview.shipments.packed;
@@ -90,7 +93,7 @@ export default async function AdminOverviewPage({ searchParams }: AdminOverviewP
         )}
       </section>
 
-      <SalesAnalytics basePath="/admin" view={view} range={range} history={history} topProducts={topProducts} ordersLabel="Orders" />
+      <SalesAnalytics basePath="/admin" view={view} range={range} history={history} topProducts={topProducts} ordersLabel="Orders" earnings={{ inputs: earnings, audience: "admin", demo: !moneySettings.confirmed.has("commission") }} />
       <RecommendationPanel rows={placements.rows} range={range} lastEventAt={placements.lastEventAt} />
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">

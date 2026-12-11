@@ -1,5 +1,5 @@
 import { buildOrderDraft, type CartLine, type PricedProduct } from "@/lib/domain/cart";
-import { NO_CHARGES } from "@/lib/domain/store-settings";
+import { DEMO_MONEY_SETTINGS, NO_CHARGES, resolveCommission } from "@/lib/domain/store-settings";
 import type { FulfillmentStatus } from "@/lib/domain/fulfillment";
 import { newId, type Doc } from "./client";
 import type { FulfillmentEvent, Order, OrderItem, Product, ShippingAddress, VendorOrder } from "./schema";
@@ -45,6 +45,12 @@ const VENDOR_PACE: Readonly<Record<string, { readonly ship: number; readonly del
   kinetic: { ship: 3.2, deliver: 11.5 },
 };
 const DEFAULT_PACE = { ship: 2, deliver: 10 } as const;
+
+/** Demo history uses the demo commission rates, so the earnings screens have figures to show. */
+function demoCommission(vendorId: string, categoryId: string, lineTotalMinor: number) {
+  const c = resolveCommission({ vendorId, categoryId, lineTotalMinor }, DEMO_MONEY_SETTINGS);
+  return { commissionBps: c.bps, commissionMinor: c.amountMinor, commissionSource: c.source };
+}
 
 export interface HistoryCustomer {
   readonly id: string;
@@ -127,6 +133,7 @@ export function buildOrderHistory({ now, products, vendorKeyById, customers }: B
     priceMinor: p.priceMinor, currency: p.currency, stock: Number.MAX_SAFE_INTEGER, purchasable: true,
   }));
   const weightById = new Map(products.map((p) => [p.id, p.weightGrams]));
+  const categoryById = new Map(products.map((p) => [p.id, p.categoryId]));
   const usedNumbers = new Set<string>();
   const orderNumber = (): string => {
     for (;;) {
@@ -231,6 +238,7 @@ export function buildOrderHistory({ now, products, vendorKeyById, customers }: B
             image: item.image,
             unitPriceMinor: item.unitPriceMinor,
             quantity: item.quantity,
+            ...demoCommission(shipment.vendorId, categoryById.get(item.productId) ?? "", item.lineTotalMinor),
           });
         }
       }

@@ -161,6 +161,12 @@ export interface OrderItem {
   image: string | null;
   unitPriceMinor: number;
   quantity: number;
+  /** Commission rate in basis points when the order was placed. Absent on orders from before commission. */
+  commissionBps?: number;
+  /** Commission on this line, in minor units. */
+  commissionMinor?: number;
+  /** Which rule set the rate: the vendor's own, the collection's, or the default. */
+  commissionSource?: "vendor" | "category" | "default";
 }
 
 export interface FulfillmentEvent {

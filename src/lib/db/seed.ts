@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { buildOrderDraft, type CartLine, type PricedProduct } from "@/lib/domain/cart";
-import { NO_CHARGES } from "@/lib/domain/store-settings";
+import { withCommission } from "@/lib/domain/commission";
+import { DEMO_MONEY_SETTINGS, NO_CHARGES } from "@/lib/domain/store-settings";
 import type { FulfillmentStatus } from "@/lib/domain/fulfillment";
 import { newId, type Db } from "./client";
 import { insertOrder } from "./order-writer";
@@ -171,7 +172,7 @@ export async function seed(db: Db): Promise<void> {
     const created = await insertOrder(db, {
       customerId: customerId.get(seedOrder.customer)!,
       marketCountry: "IN",
-      draft: result.draft,
+      draft: withCommission(result.draft, new Map(productRows.map((p) => [p.id, p.categoryId])), DEMO_MONEY_SETTINGS),
       shippingAddress: ADDRESSES[seedOrder.customer],
       payment: { provider: "placeholder", reference: `seed-${index + 1}`, status: "paid" },
     });

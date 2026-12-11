@@ -13,6 +13,7 @@ import { requireVendor } from "@/lib/auth/guards";
 import { getVendorOrder } from "@/lib/data/vendor";
 import { FULFILLMENT_LABELS } from "@/lib/domain/fulfillment";
 import { formatMoney } from "@/lib/domain/money";
+import { ShipmentEarnings } from "@/components/dashboard/shipment-earnings";
 import { formatDateTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Order" };
@@ -58,10 +59,15 @@ export default async function VendorOrderPage({ params }: PageProps) {
                 </li>
               ))}
             </ul>
-            <p className="flex justify-between border-t border-line px-5 py-3 font-semibold">
-              <span>Your total</span>
-              <span className="num">{formatMoney(shipment.subtotalMinor, shipment.order.currency)}</span>
-            </p>
+            <ShipmentEarnings
+              currency={shipment.order.currency}
+              inputs={{
+                itemsMinor: shipment.subtotalMinor,
+                commissionMinor: shipment.items.reduce((sum, item) => sum + (item.commissionMinor ?? 0), 0),
+                deliveryMinor: shipment.shippingMinor ?? 0,
+              }}
+              rates={[...new Set(shipment.items.flatMap((item) => (item.commissionBps === undefined ? [] : [item.commissionBps])))]}
+            />
           </section>
           <ShipmentForm key={`${shipment.status}-${shipment.updatedAt.getTime()}`} shipment={shipment} />
         </div>

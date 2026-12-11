@@ -13,6 +13,7 @@ import {
   sumWindow,
   type DailyValue,
 } from "@/lib/domain/analytics";
+import type { EarningsInputs } from "@/lib/domain/commission";
 import type { DaySpan } from "@/lib/domain/date-range";
 
 /** How much history the dashboards read. Enough for the monthly view. */
@@ -266,4 +267,29 @@ export async function getUnitsSoldByProduct(days: number, now: Date = new Date()
     ])
     .toArray();
   return new Map(rows.map((row) => [row._id, row.units]));
+}
+
+/**
+ * Item sales, commission and delivery charges within `period`, from the same
+ * paid, not-cancelled shipments as every other figure. Lines placed before
+ * commission existed count as zero commission.
+ */
+export async function getEarnings(scope: AnalyticsScope, period: DaySpan): Promise<EarningsInputs> {
+  const db = await getDb();
+  const rows = await db.vendorOrders
+    .aggregate<EarningsInputs>([
+      ...soldShipments(scope, startOfDay(period.startDay), startOfDay(addDays(period.endDay, 1))),
+      { $lookup: { from: "order_items", localField: "_id", foreignField: "vendorOrderId", as: "items" } },
+      {
+        $project: {
+          itemsMinor: { $sum: { $map: { input: "$items", as: "i", in: { $multiply: ["$$i.unitPriceMinor", "$$i.quantity"] } } } },
+          commissionMinor: { $sum: { $map: { input: "$items", as: "i", in: { $ifNull: ["$$i.commissionMinor", 0] } } } },
+          deliveryMinor: { $ifNull: ["$shippingMinor", 0] },
+        },
+      },
+      { $group: { _id: null, itemsMinor: { $sum: "$itemsMinor" }, commissionMinor: { $sum: "$commissionMinor" }, deliveryMinor: { $sum: "$deliveryMinor" } } },
+      { $project: { _id: 0, itemsMinor: 1, commissionMinor: 1, deliveryMinor: 1 } },
+    ])
+    .toArray();
+  return rows[0] ?? { itemsMinor: 0, commissionMinor: 0, deliveryMinor: 0 };
 }

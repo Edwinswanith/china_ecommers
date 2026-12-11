@@ -5,7 +5,8 @@ import { PageHeader, StatTile } from "@/components/dashboard/shell";
 import { StockRunwayPanel } from "@/components/dashboard/stock-runway";
 import { VendorOrdersTable } from "@/components/dashboard/vendor-orders-table";
 import { requireVendor } from "@/lib/auth/guards";
-import { getSalesHistory, getStockRunway, getTopProducts, HISTORY_DAYS } from "@/lib/data/analytics";
+import { getEarnings, getSalesHistory, getStockRunway, getTopProducts, HISTORY_DAYS } from "@/lib/data/analytics";
+import { getMoneySettings } from "@/lib/data/settings";
 import { getVendorStats, listVendorOrders } from "@/lib/data/vendor";
 import { dayKeyOf } from "@/lib/domain/analytics";
 import { historyDaysFor, resolveRange, resolveView } from "@/lib/domain/date-range";
@@ -25,12 +26,14 @@ export default async function VendorOverviewPage({ searchParams }: VendorOvervie
   const range = resolveRange(params, today);
   const view = resolveView(params.view, range.days);
   const scope = { vendorId: vendor.id };
-  const [stats, openOrders, history, topProducts, runway] = await Promise.all([
+  const [stats, openOrders, history, topProducts, runway, earnings, moneySettings] = await Promise.all([
     getVendorStats(vendor.id),
     listVendorOrders(vendor.id, OPEN_STATUSES),
     getSalesHistory(scope, historyDaysFor(range, today, HISTORY_DAYS)),
     getTopProducts(scope, range),
     getStockRunway(vendor.id),
+    getEarnings(scope, range),
+    getMoneySettings(),
   ]);
   const open = stats.byStatus.new + stats.byStatus.accepted + stats.byStatus.packed;
   return (
@@ -50,7 +53,7 @@ export default async function VendorOverviewPage({ searchParams }: VendorOvervie
         <VendorOrdersTable rows={openOrders.slice(0, OPEN_ORDERS_SHOWN)} emptyText="You are all caught up. New orders will appear here the moment a customer buys." />
       </section>
 
-      <SalesAnalytics basePath="/vendor" view={view} range={range} history={history} topProducts={topProducts} ordersLabel="Shipments" />
+      <SalesAnalytics basePath="/vendor" view={view} range={range} history={history} topProducts={topProducts} ordersLabel="Shipments" earnings={{ inputs: earnings, audience: "vendor", demo: !moneySettings.confirmed.has("commission") }} />
       <div className="mt-4">
         <StockRunwayPanel rows={runway} />
       </div>

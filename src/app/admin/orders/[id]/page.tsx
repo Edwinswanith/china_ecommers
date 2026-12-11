@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/dashboard/shell";
 import { AddressBlock, TotalsBlock } from "@/components/order-summary";
+import { CommissionSummary } from "@/components/dashboard/commission-summary";
 import { ShipmentCard } from "@/components/shipment-card";
 import { OrderStatusBadge } from "@/components/status-badge";
 import { getOrderForAdmin } from "@/lib/data/admin";
@@ -53,6 +54,7 @@ export default async function AdminOrderPage({ params }: PageProps) {
             <h2 className="mb-3 text-[14px] font-semibold">Payment summary</h2>
             <TotalsBlock order={order} />
           </div>
+          <CommissionSummary currency={order.currency} shipments={order.vendorOrders} />
         </aside>
       </div>
     </>

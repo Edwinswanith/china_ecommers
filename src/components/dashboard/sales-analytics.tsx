@@ -5,6 +5,7 @@ import { LineChart } from "@/components/charts/line-chart";
 import type { PeriodComparison, SalesHistory, TopProduct } from "@/lib/data/analytics";
 import { PeriodPicker } from "@/components/dashboard/period-picker";
 import { SalesBreakdownPanel } from "@/components/dashboard/sales-breakdown";
+import { EarningsPanel, type EarningsPanelData } from "@/components/dashboard/earnings-panel";
 import {
   FORECAST_WEEKS,
   forecastWeekLabels,
@@ -134,13 +135,15 @@ interface SalesAnalyticsProps {
   readonly topProducts: readonly TopProduct[];
   /** What one sale is called here: "Orders" for the store, "Shipments" for a vendor. */
   readonly ordersLabel: string;
+  /** Commission and earnings for the same period. */
+  readonly earnings?: EarningsPanelData;
 }
 
 const compare = (current: number, previous: number): PeriodComparison => ({ current, previous, change: percentChange(current, previous) });
 const average = (total: number, count: number): number => (count > 0 ? roundToWholeUnits(total / count) : 0);
 
 /** Sales for a chosen period, compared with the period before, plus forecast and best sellers. Shared by the admin and vendor dashboards. */
-export function SalesAnalytics({ basePath, view, range, history, topProducts, ordersLabel }: SalesAnalyticsProps) {
+export function SalesAnalytics({ basePath, view, range, history, topProducts, ordersLabel, earnings }: SalesAnalyticsProps) {
   const before = previousRange(range);
   const total = (daily: readonly number[], span: typeof before): number => sumRange(daily, history.endDay, span);
   const sales = compare(total(history.dailySales, range), total(history.dailySales, before));
@@ -217,10 +220,11 @@ export function SalesAnalytics({ basePath, view, range, history, topProducts, or
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className={`mt-4 grid gap-4 lg:grid-cols-2 ${earnings ? "2xl:grid-cols-3" : ""}`}>
         <TopProductsPanel products={topProducts} period={period} />
         {/* Discounts and refunds are not recorded yet, so they show as "None yet" rather than a misleading ₹0. */}
         <SalesBreakdownPanel inputs={{ grossMinor: sales.current, discountsMinor: null, refundsMinor: null }} currency={CURRENCY} period={period} />
+        {earnings ? <EarningsPanel data={earnings} currency={CURRENCY} period={period} /> : null}
       </div>
     </section>
   );

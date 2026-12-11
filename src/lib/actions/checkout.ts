@@ -10,6 +10,7 @@ import { getDb } from "@/lib/db/client";
 import { insertOrder, OutOfStockError } from "@/lib/db/order-writer";
 import { getMoneySettings } from "@/lib/data/settings";
 import { buildOrderDraft, type PricedProduct } from "@/lib/domain/cart";
+import { withCommission } from "@/lib/domain/commission";
 import { formatMoney } from "@/lib/domain/money";
 import { pricingRulesOf, type PricingRules } from "@/lib/domain/store-settings";
 import { charge } from "@/lib/payments";
@@ -129,7 +130,8 @@ export async function placeOrderAction(rawLines: unknown, rawAddress: unknown, r
       customerId: session?.userId ?? null,
       guestEmail,
       marketCountry: DEFAULT_MARKET.code,
-      draft: result.draft,
+      // Commission is fixed now, from the rates in force, and stored on each line.
+      draft: withCommission(result.draft, new Map(products.map((p) => [p.id, p.categoryId])), settings.values),
       shippingAddress: { ...address.data, country: DEFAULT_MARKET.code },
       payment,
       settingsVersionId: settings.versionId,
