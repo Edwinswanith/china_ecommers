@@ -6,6 +6,7 @@ import { getReviewContext } from "@/lib/data/orders";
 import { findReviewablePurchase, ratingAverage, REVIEW_BLOCK_MESSAGES } from "@/lib/domain/reviews";
 import { formatDate } from "@/lib/format";
 import { Stars } from "./rating";
+import { ReportReview } from "./report-review";
 import { ReviewForm } from "./review-form";
 
 function Note({ children }: { children: React.ReactNode }) {
@@ -87,6 +88,7 @@ export function ProductReviews({ product, reviews }: ProductReviewsProps) {
                 <div className="mt-4"><Stars value={review.rating} /></div>
                 <h3 className="mt-2 text-[16px] font-semibold">{review.title}</h3>
                 <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-subtle">{review.body}</p>
+                <ReportReview reviewId={review.id} />
               </li>
             ))}
           </ul>

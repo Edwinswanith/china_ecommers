@@ -147,7 +147,7 @@ function publicName(fullName: string): string {
 
 export async function listReviews(productId: string): Promise<PublicReview[]> {
   const db = await getDb();
-  const docs = await db.reviews.find({ productId }).sort({ createdAt: -1 }).limit(100).toArray();
+  const docs = await db.reviews.find({ productId, status: { $ne: "hidden" } }).sort({ createdAt: -1 }).limit(100).toArray();
   const authors = await byId(db.users, docs.map((r) => r.userId));
   return docs.map((r) => ({
     id: r._id,

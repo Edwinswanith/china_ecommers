@@ -40,3 +40,26 @@ export function ratingAverage(ratingSum: number, ratingCount: number): number | 
   if (ratingCount <= 0) return null;
   return Math.round((ratingSum / ratingCount) * 10) / 10;
 }
+
+export interface RatingTotals {
+  readonly ratingSum: number;
+  readonly ratingCount: number;
+}
+
+/** A product's rating totals once a review is hidden or restored, so the count and average always move together. */
+export function ratingTotalsAfterModeration(totals: RatingTotals, rating: number, change: "hide" | "restore"): RatingTotals {
+  const sign = change === "hide" ? -1 : 1;
+  return {
+    ratingSum: Math.max(0, totals.ratingSum + sign * rating),
+    ratingCount: Math.max(0, totals.ratingCount + sign),
+  };
+}
+
+export const REVIEW_REPORT_REASONS = [
+  "Spam or advertising",
+  "Offensive or abusive",
+  "Not about this product",
+  "Shares personal information",
+  "Looks fake",
+] as const;
+export type ReviewReportReason = (typeof REVIEW_REPORT_REASONS)[number];

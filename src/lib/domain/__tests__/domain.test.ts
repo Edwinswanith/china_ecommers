@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatMoney, roundToWholeUnits, toMinor } from "../money";
 import { buildOrderDraft, type CartLine, type PricedProduct } from "../cart";
 import { canTransition, nextStatuses, rollupOrderStatus, validateShipReadiness } from "../fulfillment";
-import { findReviewablePurchase, ratingAverage, type PurchaseRecord } from "../reviews";
+import { findReviewablePurchase, ratingAverage, ratingTotalsAfterModeration, type PurchaseRecord } from "../reviews";
 
 const product = (over: Partial<PricedProduct> = {}): PricedProduct => ({
   id: "p1",
@@ -203,5 +203,22 @@ describe("order size cap", () => {
     const pricey = [product({ priceMinor: MAX_ORDER_TOTAL_MINOR / 5, stock: 10 })];
     expect(buildOrderDraft([{ productId: "p1", quantity: 5 }], pricey).ok).toBe(true);
     expect(buildOrderDraft([{ productId: "p1", quantity: 6 }], pricey).ok).toBe(false);
+  });
+});
+
+describe("ratingTotalsAfterModeration", () => {
+  it("removes a hidden review from both the sum and the count", () => {
+    // Ratings 5, 5 and 1: hiding the 1★ review leaves an average of 5.0 from 2 reviews.
+    const after = ratingTotalsAfterModeration({ ratingSum: 11, ratingCount: 3 }, 1, "hide");
+    expect(after).toEqual({ ratingSum: 10, ratingCount: 2 });
+    expect(ratingAverage(after.ratingSum, after.ratingCount)).toBe(5);
+  });
+
+  it("puts a restored review back exactly", () => {
+    expect(ratingTotalsAfterModeration({ ratingSum: 10, ratingCount: 2 }, 1, "restore")).toEqual({ ratingSum: 11, ratingCount: 3 });
+  });
+
+  it("never goes below zero, even with inconsistent totals", () => {
+    expect(ratingTotalsAfterModeration({ ratingSum: 0, ratingCount: 0 }, 4, "hide")).toEqual({ ratingSum: 0, ratingCount: 0 });
   });
 });

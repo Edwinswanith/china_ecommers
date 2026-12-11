@@ -232,6 +232,21 @@ export interface Review {
   title: string;
   body: string;
   createdAt: Date;
+  /** Absent on older reviews, which count as published. Hidden reviews are left out of the page and the rating. */
+  status?: "published" | "hidden";
+}
+
+/** A shopper flagging a review for the admin to look at. */
+export interface ReviewReport {
+  id: string;
+  reviewId: string;
+  productId: string;
+  /** The signed-in user, or a hash of the visitor's address, so one person counts once per review. */
+  reporterKey: string;
+  reason: string;
+  createdAt: Date;
+  /** Set when an admin hides or keeps the review. */
+  resolvedAt: Date | null;
 }
 
 /** An uploaded product photo, stored in the database so it survives on serverless hosting. */
