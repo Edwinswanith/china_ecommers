@@ -3,12 +3,14 @@ import { CircleCheckBig, Hourglass, IndianRupee, ShoppingCart } from "lucide-rea
 import Link from "next/link";
 import { FulfilmentSpeedPanel, VendorTrendPanel } from "@/components/dashboard/admin-analytics";
 import { AdminOrdersTable } from "@/components/dashboard/admin-orders-table";
+import { RecommendationPanel } from "@/components/dashboard/recommendation-panel";
 import { SalesAnalytics } from "@/components/dashboard/sales-analytics";
 import { PageHeader, StatTile } from "@/components/dashboard/shell";
 import { countryName } from "@/lib/config/markets";
 import { getFulfilmentSpeed, getSalesHistory, getTopProducts, getVendorSalesHistory, HISTORY_DAYS } from "@/lib/data/analytics";
 import { getAdminOverview, listAllOrders, listVendorSales, salesByCountry } from "@/lib/data/admin";
 import { getAdminScope } from "@/lib/data/admin-scope";
+import { getPlacementSummary } from "@/lib/data/events";
 import type { FulfillmentStatus } from "@/lib/db/schema";
 import { dayKeyOf } from "@/lib/domain/analytics";
 import { daysBetween, historyDaysFor, resolveRange, resolveView } from "@/lib/domain/date-range";
@@ -34,7 +36,7 @@ export default async function AdminOverviewPage({ searchParams }: AdminOverviewP
   const range = resolveRange(params, today);
   const view = resolveView(params.view, range.days);
   const { resolved, label } = await getAdminScope();
-  const [overview, vendorSales, recentOrders, history, topProducts, vendorTrend, speed] = await Promise.all([
+  const [overview, vendorSales, recentOrders, history, topProducts, vendorTrend, speed, placements] = await Promise.all([
     getAdminOverview(resolved),
     listVendorSales(resolved),
     listAllOrders(6, resolved),
@@ -42,6 +44,7 @@ export default async function AdminOverviewPage({ searchParams }: AdminOverviewP
     getTopProducts(resolved, range),
     getVendorSalesHistory(daysBetween(range.startDay, today) + 1, resolved),
     getFulfilmentSpeed(resolved),
+    getPlacementSummary(range),
   ]);
   const countries = salesByCountry(vendorSales);
   const pending = overview.shipments.new + overview.shipments.accepted + overview.shipments.packed;
@@ -88,6 +91,7 @@ export default async function AdminOverviewPage({ searchParams }: AdminOverviewP
       </section>
 
       <SalesAnalytics basePath="/admin" view={view} range={range} history={history} topProducts={topProducts} ordersLabel="Orders" />
+      <RecommendationPanel rows={placements.rows} range={range} lastEventAt={placements.lastEventAt} />
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <VendorTrendPanel vendors={vendorTrend} seriesEndDay={today} range={range} view={view} />

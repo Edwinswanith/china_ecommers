@@ -19,6 +19,7 @@ import { getSalesSignals, listRecommendations, SOCIAL_PROOF_DAYS } from "@/lib/d
 import { discountPercent, socialProofLine } from "@/lib/domain/recommendations";
 import { formatMoney } from "@/lib/domain/money";
 import { breadcrumbLd, faqLd, productLd } from "@/lib/seo/structured-data";
+import { Tracked } from "@/components/shop/tracked";
 
 /** At most this many extras in "Frequently bought together". */
 const BUNDLE_EXTRAS = 2;
@@ -175,7 +176,9 @@ export default async function ProductPage({ params }: PageProps) {
           <section className="mt-16" aria-labelledby="bundle-heading">
             <h2 id="bundle-heading" className="display mb-2 text-2xl md:text-[1.9rem]">Frequently bought together</h2>
             <p className="mb-6 text-[15px] text-subtle">Other buyers added these to the same order.</p>
-            <BundlePicker items={[toBundleItem(product), ...bundle.map((s) => toBundleItem(s.product))]} />
+            <Tracked placement="pdp-bundle">
+              <BundlePicker items={[toBundleItem(product), ...bundle.map((s) => toBundleItem(s.product))]} />
+            </Tracked>
           </section>
         ) : null}
 
@@ -193,11 +196,11 @@ export default async function ProductPage({ params }: PageProps) {
         {related.length > 0 ? (
           <section className="mt-16" aria-labelledby="related-heading">
             <h2 id="related-heading" className="display mb-6 text-2xl md:text-[1.9rem]">You may also like</h2>
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            <Tracked placement="pdp-related" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {related.map((item, index) => (
                 <Reveal key={item.id} delay={index * 70} className="h-full"><ProductCard product={item} /></Reveal>
               ))}
-            </div>
+            </Tracked>
           </section>
         ) : null}
         <div className="mt-16">

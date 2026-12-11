@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -61,6 +62,7 @@ export function AddToCart({ productId, stock, name, image, priceLabel }: AddToCa
 
   const add = (): void => {
     cart.add(productId, quantity);
+    track("add_to_cart", { productId, quantity, placement: "pdp-main" });
     setJustAdded(true);
     setEverAdded(true);
     openCartDrawer([{ productId, name, image, priceLabel, quantity }]);

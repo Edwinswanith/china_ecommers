@@ -1,5 +1,6 @@
 "use client";
 
+import { Tracked } from "./tracked";
 import { useEffect, useState } from "react";
 import { loadRecommendations, type ProductTile } from "@/lib/actions/recommendations";
 import { useCart } from "../cart/cart-store";
@@ -31,9 +32,9 @@ export function CartSuggestions() {
   return (
     <section className="mt-12" aria-labelledby="cart-suggestions-heading">
       <h2 id="cart-suggestions-heading" className="display mb-5 text-xl md:text-2xl">{heading}</h2>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Tracked placement="cart-suggestions" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {tiles.map((tile) => <ProductTileCard key={tile.id} tile={tile} openDrawer={false} />)}
-      </div>
+      </Tracked>
     </section>
   );
 }

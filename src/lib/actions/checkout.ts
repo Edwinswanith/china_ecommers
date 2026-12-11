@@ -5,6 +5,7 @@ import { rememberGuestOrder } from "@/lib/auth/guest-orders";
 import { getSession } from "@/lib/auth/session";
 import { DEFAULT_MARKET } from "@/lib/config/markets";
 import { getProductsByIds, type ProductListing } from "@/lib/data/catalog";
+import { recordPurchaseEvent } from "@/lib/data/events";
 import { getDb } from "@/lib/db/client";
 import { insertOrder, OutOfStockError } from "@/lib/db/order-writer";
 import { buildOrderDraft, type PricedProduct } from "@/lib/domain/cart";
@@ -66,7 +67,7 @@ const TOO_MANY_ORDERS = "Too many orders from this connection in a few minutes. 
  * Place an order from a customer account, or as a guest. A guest gives an
  * email for order updates, and this device remembers the order for them.
  */
-export async function placeOrderAction(rawLines: unknown, rawAddress: unknown): Promise<PlaceOrderResult> {
+export async function placeOrderAction(rawLines: unknown, rawAddress: unknown, rawAnalyticsSession?: unknown): Promise<PlaceOrderResult> {
   const session = await getSession();
   if (session && session.role !== "customer") return { ok: false, errors: ["Vendor and admin accounts cannot place orders. Sign in with a customer account."] };
 
@@ -106,6 +107,18 @@ export async function placeOrderAction(rawLines: unknown, rawAddress: unknown): 
       payment,
     });
     if (!session) await rememberGuestOrder(order.id);
+    // Only sent by browsers that allowed analytics; links the purchase to that anonymous session.
+    const analyticsSession = typeof rawAnalyticsSession === "string" && /^[0-9a-f-]{36}$/i.test(rawAnalyticsSession) ? rawAnalyticsSession : null;
+    if (analyticsSession) {
+      await recordPurchaseEvent({
+        sessionId: analyticsSession,
+        orderId: order.id,
+        currency: result.draft.currency,
+        items: result.draft.shipments.flatMap((shipment) =>
+          shipment.items.map((item) => ({ productId: item.productId, sellerId: shipment.vendorId, quantity: item.quantity, unitPriceMinor: item.unitPriceMinor })),
+        ),
+      });
+    }
     revalidatePath("/", "layout");
     return { ok: true, orderId: order.id };
   } catch (error: unknown) {

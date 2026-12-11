@@ -28,7 +28,7 @@ export function ProductCard({ product, priority = false, badge, note }: ProductC
   const soldOut = product.stock <= 0;
   const discount = discountPercent(product.priceMinor, product.compareAtMinor);
   return (
-    <article className="card-glow lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface focus-within:ring-2 focus-within:ring-brand">
+    <article data-product-id={product.id} className="card-glow lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface focus-within:ring-2 focus-within:ring-brand">
       <div className="relative overflow-hidden">
         <ProductImage src={product.images[0]} alt={product.name} priority={priority} className="transition-transform duration-500 ease-out group-hover:scale-[1.05]" />
         <div className="absolute left-2 top-2 flex flex-col items-start gap-1.5 sm:left-3 sm:top-3">

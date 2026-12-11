@@ -1,5 +1,7 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
+import { Tracked } from "./tracked";
 import { History } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { loadProductTiles, type ProductTile } from "@/lib/actions/recommendations";
@@ -40,7 +42,10 @@ function remember(productId: string): void {
 
 /** Records a product page visit. Renders nothing. */
 export function TrackView({ productId }: { productId: string }) {
-  useEffect(() => remember(productId), [productId]);
+  useEffect(() => {
+    remember(productId);
+    track("product_view", { productId });
+  }, [productId]);
   return null;
 }
 
@@ -75,9 +80,9 @@ export function RecentlyViewed({ exclude, limit = 4 }: RecentlyViewedProps) {
       <h2 id="recent-heading" className="display mb-6 flex items-center gap-2.5 text-2xl md:text-[1.9rem]">
         <History size={24} className="text-brand" aria-hidden="true" /> Pick up where you left off
       </h2>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Tracked placement="recently-viewed" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {items.map((tile) => <ProductTileCard key={tile.id} tile={tile} />)}
-      </div>
+      </Tracked>
     </section>
   );
 }

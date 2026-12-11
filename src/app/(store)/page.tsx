@@ -16,6 +16,7 @@ import { getSalesSignals, listDeals, listTrending, SOCIAL_PROOF_DAYS } from "@/l
 import { discountPercent, socialProofLine } from "@/lib/domain/recommendations";
 import { formatMoney } from "@/lib/domain/money";
 import { faqLd, itemListLd, organizationLd, websiteLd } from "@/lib/seo/structured-data";
+import { Tracked } from "@/components/shop/tracked";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -160,6 +161,7 @@ export default async function HomePage() {
             intro={`Most bought in the last ${trending.days} days.`}
             action={<Link href="/products" className="link flex items-center gap-1 text-[15px]">See everything <ArrowRight size={16} aria-hidden="true" /></Link>}
           />
+          <Tracked placement="home-trending">
           <ol className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {trending.items.map(({ product }, index) => (
               <li key={product.id}>
@@ -169,6 +171,7 @@ export default async function HomePage() {
               </li>
             ))}
           </ol>
+          </Tracked>
         </section>
       ) : null}
 
@@ -204,11 +207,11 @@ export default async function HomePage() {
               intro="Real price drops, measured against each product’s earlier price."
               action={<span className="flex items-center gap-1.5 rounded-full bg-sale px-3 py-1.5 text-[13.5px] font-bold text-on-sale"><Percent size={15} aria-hidden="true" /> Up to {Math.max(...deals.map((d) => discountPercent(d.priceMinor, d.compareAtMinor)))}% off</span>}
             />
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            <Tracked placement="home-deals" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {deals.map((product, index) => (
                 <Reveal key={product.id} delay={index * 70} className="h-full"><ProductCard product={product} note={proofFor(product.id)} /></Reveal>
               ))}
-            </div>
+            </Tracked>
           </div>
         </section>
       ) : null}
@@ -223,11 +226,11 @@ export default async function HomePage() {
         {grid.length === 0 ? (
           <p className="rounded-2xl bg-muted p-10 text-center text-subtle">The first products are being added right now. Please check back shortly.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          <Tracked placement="home-new" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
             {grid.map((product, index) => (
               <Reveal key={product.id} delay={(index % 4) * 70} className="h-full"><ProductCard product={product} priority={index < 4} /></Reveal>
             ))}
-          </div>
+          </Tracked>
         )}
       </section>
 

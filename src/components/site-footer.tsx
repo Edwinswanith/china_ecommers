@@ -1,5 +1,6 @@
 import { BadgeCheck, Lock, Truck } from "lucide-react";
 import Link from "next/link";
+import { PrivacyChoicesButton } from "./shop/consent";
 import { BRAND } from "@/lib/config/brand";
 import { POLICIES } from "@/lib/config/policies";
 import { listCategories } from "@/lib/data/catalog";
@@ -37,6 +38,7 @@ export async function SiteFooter() {
             {POLICIES.map((p) => (
               <li key={p.slug}><Link href={`/policies/${p.slug}`} className={linkClass}>{p.title}</Link></li>
             ))}
+            <li><PrivacyChoicesButton className={`${linkClass} cursor-pointer`} /></li>
           </ul>
         </div>
         <div>

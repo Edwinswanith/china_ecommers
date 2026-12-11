@@ -1,5 +1,6 @@
 "use client";
 
+import { placementOf, track } from "@/lib/analytics/track";
 import { Check, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatMoney } from "@/lib/domain/money";
@@ -34,8 +35,9 @@ export function QuickAdd({ productId, name, image, priceMinor, currency, stock, 
 
   if (stock <= 0) return null;
 
-  const add = (): void => {
+  const add = (event: React.MouseEvent<HTMLButtonElement>): void => {
     cart.add(productId, 1);
+    track("add_to_cart", { productId, quantity: 1, placement: placementOf(event.currentTarget, "catalogue") });
     setAdded(true);
     if (openDrawer) openCartDrawer([{ productId, name, image, priceLabel: formatMoney(priceMinor, currency), quantity: 1 }]);
   };

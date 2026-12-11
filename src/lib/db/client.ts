@@ -9,6 +9,7 @@ import type {
   OrderItem,
   Product,
   RateLimitWindow,
+  StoredEvent,
   ReviewReport,
   StoredSession,
   Review,
@@ -37,6 +38,7 @@ export interface Db {
   readonly sessions: Collection<Doc<StoredSession>>;
   readonly auditLog: Collection<Doc<AuditEntry>>;
   readonly reviewReports: Collection<Doc<ReviewReport>>;
+  readonly events: Collection<Doc<StoredEvent>>;
 }
 
 export type Tx = ClientSession;
@@ -92,6 +94,9 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.auditLog.createIndex({ action: 1, at: -1 }),
     db.reviewReports.createIndex({ reviewId: 1, reporterKey: 1 }, { unique: true }),
     db.reviewReports.createIndex({ resolvedAt: 1, createdAt: -1 }),
+    // Shopping events are kept for about 13 months.
+    db.events.createIndex({ at: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 395 }),
+    db.events.createIndex({ name: 1, at: -1 }),
   ]);
 }
 
@@ -116,6 +121,7 @@ async function connect(): Promise<Db> {
     sessions: database.collection("sessions"),
     auditLog: database.collection("audit_log"),
     reviewReports: database.collection("review_reports"),
+    events: database.collection("events"),
   };
   await ensureIndexes(db);
   return db;

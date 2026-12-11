@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
 import { ArrowRight, Info, Lock, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
@@ -60,6 +61,7 @@ export function CartView() {
     setLeaving((current) => new Set([...current, productId]));
     window.setTimeout(() => {
       cart.remove(productId);
+      track("remove_from_cart", { productId, quantity });
       setLeaving((current) => new Set([...current].filter((id) => id !== productId)));
       showToast({ message: `Removed ${name} from your cart.`, undo: () => cart.add(productId, quantity) });
     }, REMOVE_ANIMATION_MS);

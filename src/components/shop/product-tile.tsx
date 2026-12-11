@@ -16,7 +16,7 @@ interface ProductTileCardProps {
 export function ProductTileCard({ tile, openDrawer = true }: ProductTileCardProps) {
   const discount = discountPercent(tile.priceMinor, tile.compareAtMinor);
   return (
-    <article className="card-glow lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+    <article data-product-id={tile.id} className="card-glow lift group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface">
       <div className="relative overflow-hidden">
         <ProductImage src={tile.image} alt="" sizes="(min-width: 1024px) 20vw, 45vw" className="transition-transform duration-500 ease-out group-hover:scale-[1.05]" />
         {discount > 0 ? <span className="num absolute left-2.5 top-2.5 rounded-full bg-sale px-2 py-0.5 text-[11.5px] font-bold text-on-sale">{discount}% off</span> : null}

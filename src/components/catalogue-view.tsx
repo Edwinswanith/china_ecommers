@@ -5,6 +5,8 @@ import type { Category } from "@/lib/db/schema";
 import { Reveal } from "./ui/reveal";
 import { ProductCard } from "./product-card";
 import { SortSelect } from "./sort-select";
+import { TrackSearch } from "./shop/track-search";
+import { Tracked } from "./shop/tracked";
 
 export const SORT_OPTIONS: ReadonlyArray<{ value: ProductSort; label: string }> = [
   { value: "newest", label: "Newest first" },
@@ -81,7 +83,7 @@ export function CatalogueView({ title, intro, products, categories, activeCatego
           <Link href="/products" className="btn btn-primary mt-6">Browse all products</Link>
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <Tracked placement="catalogue" className="mt-8 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {products.map((product, index) =>
             // The first row is on screen straight away, so it is shown without waiting for an animation.
             index < FIRST_ROW ? (
@@ -90,8 +92,9 @@ export function CatalogueView({ title, intro, products, categories, activeCatego
               <Reveal key={product.id} delay={(index % FIRST_ROW) * 70} className="h-full"><ProductCard product={product} badge={badgeFor(product.id)} /></Reveal>
             ),
           )}
-        </div>
+        </Tracked>
       )}
+      {query ? <TrackSearch query={query} resultCount={products.length} /> : null}
     </div>
   );
 }

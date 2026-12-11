@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
 import { Check, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -37,7 +38,10 @@ export function BundlePicker({ items }: { items: readonly BundleItem[] }) {
     });
 
   const addAll = (): void => {
-    chosen.forEach((item) => cart.add(item.id, 1));
+    chosen.forEach((item) => {
+      cart.add(item.id, 1);
+      track("add_to_cart", { productId: item.id, quantity: 1, placement: "pdp-bundle" });
+    });
     openCartDrawer(chosen.map((item) => ({ productId: item.id, name: item.name, image: item.image, priceLabel: formatMoney(item.priceMinor, item.currency), quantity: 1 })));
   };
 
@@ -61,8 +65,8 @@ export function BundlePicker({ items }: { items: readonly BundleItem[] }) {
           <span className="num font-semibold">{formatMoney(current.priceMinor, current.currency)}</span>
         </li>
         {extras.map((item) => (
-          <li key={item.id}>
-            <label className="flex cursor-pointer items-center gap-3 text-[14.5px]">
+          <li key={item.id} data-product-id={item.id}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[14.5px]">
               <input type="checkbox" checked={selected.has(item.id)} onChange={() => toggle(item.id)} className="h-5 w-5 shrink-0 cursor-pointer accent-[var(--brand)]" />
               <span className="min-w-0 flex-1">
                 <Link href={`/products/${item.slug}`} className="hover:text-brand hover:underline">{item.name}</Link>

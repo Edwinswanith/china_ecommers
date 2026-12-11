@@ -1,5 +1,7 @@
 "use client";
 
+import { track } from "@/lib/analytics/track";
+import { Tracked } from "../shop/tracked";
 import { ArrowRight, Check, Lock, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -124,12 +126,13 @@ function Suggestions({ cartIds }: { cartIds: readonly string[] }) {
           {Array.from({ length: SUGGESTIONS }, (_, index) => <div key={index} className="skeleton h-[72px]" />)}
         </div>
       ) : (
+        <Tracked placement="drawer">
         <ul className="space-y-2.5">
           {tiles.map((tile, index) => {
             const isAdded = addedIds.has(tile.id);
             const discount = discountPercent(tile.priceMinor, tile.compareAtMinor);
             return (
-              <li key={tile.id} className="animate-rise flex items-center gap-3 rounded-xl border border-line p-2.5" style={{ animationDelay: `${index * 70}ms` }}>
+              <li key={tile.id} data-product-id={tile.id} className="animate-rise flex items-center gap-3 rounded-xl border border-line p-2.5" style={{ animationDelay: `${index * 70}ms` }}>
                 <Link href={`/products/${tile.slug}`} onClick={closeCartDrawer} className="w-14 shrink-0 overflow-hidden rounded-lg"><ProductImage src={tile.image} alt="" sizes="56px" /></Link>
                 <div className="min-w-0 flex-1">
                   <Link href={`/products/${tile.slug}`} onClick={closeCartDrawer} className="line-clamp-1 text-[14px] font-semibold hover:text-brand">{tile.name}</Link>
@@ -143,6 +146,7 @@ function Suggestions({ cartIds }: { cartIds: readonly string[] }) {
                   disabled={isAdded}
                   onClick={() => {
                     cart.add(tile.id, 1);
+                    track("add_to_cart", { productId: tile.id, quantity: 1, placement: "drawer" });
                     setAddedIds((current) => new Set([...current, tile.id]));
                   }}
                   className={`btn btn-sm shrink-0 ${isAdded ? "btn-success" : "btn-ghost"}`}
@@ -154,6 +158,7 @@ function Suggestions({ cartIds }: { cartIds: readonly string[] }) {
             );
           })}
         </ul>
+        </Tracked>
       )}
     </section>
   );

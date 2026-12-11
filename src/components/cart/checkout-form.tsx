@@ -3,7 +3,8 @@
 import { ArrowRight, Info, Lock, Mail, MapPin, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { analyticsSessionId, track } from "@/lib/analytics/track";
 import { placeOrderAction } from "@/lib/actions/checkout";
 import { countryName, INDIAN_STATES } from "@/lib/config/markets";
 import { formatMoney } from "@/lib/domain/money";
@@ -25,6 +26,13 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
   const [errors, setErrors] = useState<readonly string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Readonly<Record<string, string>>>({});
   const [placed, setPlaced] = useState(false);
+  const startedCheckout = useRef(false);
+
+  useEffect(() => {
+    if (startedCheckout.current || data.rows.length === 0) return;
+    startedCheckout.current = true;
+    track("begin_checkout", { quantity: data.rows.reduce((sum, r) => sum + r.line.quantity, 0) });
+  }, [data.rows]);
 
   if (!placed && data.lineCount === 0) {
     return (
@@ -43,7 +51,7 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
     const address = Object.fromEntries(new FormData(event.currentTarget));
     const lines = data.rows.map((r) => ({ productId: r.line.productId, quantity: r.line.quantity }));
     startTransition(async () => {
-      const result = await placeOrderAction(lines, address);
+      const result = await placeOrderAction(lines, address, analyticsSessionId());
       if (result.ok) {
         setPlaced(true);
         cart.clear();

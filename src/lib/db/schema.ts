@@ -1,4 +1,5 @@
 import type { Binary } from "mongodb";
+import type { EventName } from "@/lib/domain/events";
 
 /**
  * The shape of every record in the store. Each interface is one MongoDB
@@ -163,6 +164,30 @@ export interface FulfillmentEvent {
   status: FulfillmentStatus;
   note: string | null;
   createdAt: Date;
+}
+
+/**
+ * One shopping event, recorded only with analytics consent (purchases are
+ * recorded from the confirmed order). Never holds personal details.
+ */
+export interface StoredEvent {
+  /** Generated in the browser, so a resent batch is stored once. */
+  id: string;
+  name: EventName;
+  at: Date;
+  /** Random per browser tab session; not linked to an account. */
+  sessionId: string;
+  productId: string | null;
+  sellerId: string | null;
+  placement: string | null;
+  quantity: number | null;
+  /** Search text, trimmed. */
+  query: string | null;
+  resultCount: number | null;
+  orderId: string | null;
+  items: ReadonlyArray<{ productId: string; sellerId: string; quantity: number; unitPriceMinor: number }> | null;
+  currency: string | null;
+  device: "mobile" | "desktop";
 }
 
 export const AUDIT_ACTIONS = [
