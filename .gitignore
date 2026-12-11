@@ -43,3 +43,8 @@ next-env.d.ts
 # local data
 /.data/
 !.env.example
+
+# playwright
+/e2e/.auth/
+/test-results/
+/playwright-report/

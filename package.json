@@ -11,7 +11,9 @@
     "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
     "db:reset": "tsx --env-file=.env.local scripts/seed.ts --reset",
     "db:test:reset": "tsx --env-file=.env.local scripts/reset-test-db.ts",
-    "dev:test": "MONGODB_DB=curio_store_test next dev --port 3100"
+    "dev:test": "MONGODB_DB=curio_store_test next dev --port 3100",
+    "e2e": "npm run db:test:reset && playwright test",
+    "e2e:only": "playwright test"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -25,6 +27,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.5",
     "@types/react": "^19",
