@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { MongoClient, type ClientSession, type Collection } from "mongodb";
 import type {
+  AuditEntry,
   Category,
   FulfillmentEvent,
   MediaFile,
@@ -33,6 +34,7 @@ export interface Db {
   readonly media: Collection<Doc<MediaFile>>;
   readonly rateLimits: Collection<Doc<RateLimitWindow>>;
   readonly sessions: Collection<Doc<StoredSession>>;
+  readonly auditLog: Collection<Doc<AuditEntry>>;
 }
 
 export type Tx = ClientSession;
@@ -83,6 +85,9 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.rateLimits.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.sessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.sessions.createIndex({ userId: 1 }),
+    db.auditLog.createIndex({ at: -1 }),
+    db.auditLog.createIndex({ targetId: 1, at: -1 }),
+    db.auditLog.createIndex({ action: 1, at: -1 }),
   ]);
 }
 
@@ -105,6 +110,7 @@ async function connect(): Promise<Db> {
     media: database.collection("media"),
     rateLimits: database.collection("rate_limits"),
     sessions: database.collection("sessions"),
+    auditLog: database.collection("audit_log"),
   };
   await ensureIndexes(db);
   return db;

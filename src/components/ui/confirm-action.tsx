@@ -4,7 +4,9 @@ import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { showToast } from "./toast";
 
-type ServerAction = (formData: FormData) => Promise<void>;
+/** An action may report a problem instead of throwing, e.g. a missing reason. */
+type ActionResult = void | { readonly ok: true } | { readonly ok: false; readonly message: string };
+type ServerAction = (formData: FormData) => Promise<ActionResult>;
 type Fields = Readonly<Record<string, string>>;
 
 interface ConfirmActionProps {
@@ -13,7 +15,12 @@ interface ConfirmActionProps {
   readonly label: string;
   readonly ariaLabel?: string;
   /** Ask before running. Leave out for actions that are safe to run straight away. */
-  readonly confirm?: { readonly question: string; readonly yes: string };
+  readonly confirm?: {
+    readonly question: string;
+    readonly yes: string;
+    /** Require a reason, picked from these. It is sent as the "reason" field and kept in the audit log. */
+    readonly reasons?: readonly string[];
+  };
   /** Shown as a toast once the action has finished. */
   readonly doneMessage: string;
   /** Adds an "Undo" button to the toast that runs this action. */
@@ -21,6 +28,9 @@ interface ConfirmActionProps {
 }
 
 const CONFIRM_TIMEOUT_MS = 7000;
+/** Longer when a reason has to be chosen. */
+const CONFIRM_WITH_REASON_TIMEOUT_MS = 20000;
+const UNDO_REASON = "Undone straight after";
 const FLASH_MS = 2800;
 
 function toFormData(fields: Fields): FormData {
@@ -36,7 +46,10 @@ function toFormData(fields: Fields): FormData {
 export function ConfirmAction({ action, fields, label, ariaLabel, confirm, doneMessage, undo }: ConfirmActionProps) {
   const wrapper = useRef<HTMLSpanElement>(null);
   const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const needsReason = Boolean(confirm?.reasons?.length);
 
   // Dim the whole row while the change is being saved.
   useEffect(() => {
@@ -48,9 +61,9 @@ export function ConfirmAction({ action, fields, label, ariaLabel, confirm, doneM
   // An unanswered question quietly goes away.
   useEffect(() => {
     if (!asking) return;
-    const timer = window.setTimeout(() => setAsking(false), CONFIRM_TIMEOUT_MS);
+    const timer = window.setTimeout(() => setAsking(false), needsReason ? CONFIRM_WITH_REASON_TIMEOUT_MS : CONFIRM_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
-  }, [asking]);
+  }, [asking, needsReason]);
 
   const flashRow = (): void => {
     const row = wrapper.current?.closest("tr");
@@ -60,13 +73,23 @@ export function ConfirmAction({ action, fields, label, ariaLabel, confirm, doneM
   };
 
   const run = (): void => {
+    if (needsReason && !reason) {
+      setProblem("Choose a reason first.");
+      return;
+    }
     setAsking(false);
+    setProblem(null);
     startTransition(async () => {
-      await action(toFormData(fields));
+      const result = await action(toFormData(needsReason ? { ...fields, reason } : fields));
+      setReason("");
+      if (result && !result.ok) {
+        setProblem(result.message);
+        return;
+      }
       flashRow();
       showToast({
         message: doneMessage,
-        undo: undo ? async () => { await undo.action(toFormData(undo.fields)); } : undefined,
+        undo: undo ? async () => { await undo.action(toFormData({ ...undo.fields, reason: UNDO_REASON })); } : undefined,
       });
     });
   };
@@ -76,7 +99,19 @@ export function ConfirmAction({ action, fields, label, ariaLabel, confirm, doneM
       {asking && confirm ? (
         <span className="animate-fade inline-flex items-center gap-2" role="group" aria-label={confirm.question} onKeyDown={(event) => { if (event.key === "Escape") setAsking(false); }}>
           <span className="whitespace-nowrap text-[13px] font-semibold">{confirm.question}</span>
-          <button type="button" autoFocus className="btn btn-sm bg-danger text-white hover:bg-[#a82222]" onClick={run}>{confirm.yes}</button>
+          {needsReason ? (
+            <select
+              autoFocus
+              aria-label="Reason"
+              className="input h-8 w-auto py-0 text-[13px]"
+              value={reason}
+              onChange={(event) => { setReason(event.target.value); setProblem(null); }}
+            >
+              <option value="" disabled>Reason…</option>
+              {confirm.reasons?.map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          ) : null}
+          <button type="button" autoFocus={!needsReason} className="btn btn-sm bg-danger text-white hover:bg-[#a82222]" onClick={run}>{confirm.yes}</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAsking(false)}>Cancel</button>
         </span>
       ) : (
@@ -85,6 +120,7 @@ export function ConfirmAction({ action, fields, label, ariaLabel, confirm, doneM
           {label}
         </button>
       )}
+      {problem ? <span role="alert" className="text-[12.5px] font-medium text-danger">{problem}</span> : null}
     </span>
   );
 }

@@ -12,6 +12,8 @@ import { getAdminScope } from "@/lib/data/admin-scope";
 import { formatMoney } from "@/lib/domain/money";
 import { formatDate } from "@/lib/format";
 
+const TAKEDOWN_REASONS = ["Prohibited or unsafe item", "Misleading listing", "Suspected counterfeit", "Pricing error", "Other"] as const;
+
 export const metadata: Metadata = { title: "Products" };
 
 export default async function AdminProductsPage() {
@@ -65,7 +67,7 @@ export default async function AdminProductsPage() {
                       fields={{ productId: product.id, status: "archived" }}
                       label="Take down"
                       ariaLabel={`Take down ${product.name}`}
-                      confirm={{ question: "Remove from the store?", yes: "Yes, take down" }}
+                      confirm={{ question: "Remove from the store?", yes: "Yes, take down", reasons: TAKEDOWN_REASONS }}
                       doneMessage={`${product.name} taken down.`}
                       undo={{ action: setProductStatusAction, fields: { productId: product.id, status: "active" } }}
                     />

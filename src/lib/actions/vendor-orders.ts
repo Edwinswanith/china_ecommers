@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireVendor } from "@/lib/auth/guards";
+import { recordAudit } from "@/lib/data/audit";
 import { getDb, newId, withTransaction } from "@/lib/db/client";
 import { canTransition, FULFILLMENT_LABELS, validateShipReadiness, type PackageDetails } from "@/lib/domain/fulfillment";
 import { zodFormState, type FormState } from "@/lib/form-state";
@@ -27,7 +28,7 @@ function hasPackageInput(formData: FormData): boolean {
  * and notes, and optionally move it to the next status.
  */
 export async function updateShipmentAction(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { vendor } = await requireVendor();
+  const { session, vendor } = await requireVendor();
   if (vendor.status !== "active") return { ok: false, message: "Your vendor account is suspended. Contact the store admin." };
 
   const parsed = shipmentUpdateSchema.safeParse(Object.fromEntries(formData));
@@ -97,6 +98,17 @@ export async function updateShipmentAction(_prev: FormState, formData: FormData)
     return true;
   });
   if (!applied) return { ok: false, message: "This shipment was just updated elsewhere. Refresh the page and try again." };
+  if (intent !== "save") {
+    await recordAudit(session, {
+      action: "shipment.status_changed",
+      targetType: "shipment",
+      targetId: vendorOrderId,
+      targetLabel: `${vendor.name} shipment`,
+      reason: vendorNote || null,
+      before: { status: current.status },
+      after: { status: intent, ...(intent === "shipped" ? { carrier: carrier || current.carrier, trackingNumber: trackingNumber || current.trackingNumber } : {}) },
+    });
+  }
 
   revalidatePath("/vendor", "layout");
   revalidatePath("/admin", "layout");

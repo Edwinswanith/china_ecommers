@@ -10,6 +10,8 @@ import { getAdminScope } from "@/lib/data/admin-scope";
 import { formatMoney } from "@/lib/domain/money";
 import { formatDate } from "@/lib/format";
 
+const SUSPEND_REASONS = ["Policy violation", "Counterfeit or unsafe products", "Repeated late shipments", "Vendor asked to pause", "Other"] as const;
+
 export const metadata: Metadata = { title: "Vendors" };
 
 export default async function AdminVendorsPage() {
@@ -61,7 +63,7 @@ export default async function AdminVendorsPage() {
                         fields={{ vendorId: vendor.id, status: "suspended" }}
                         label="Suspend"
                         ariaLabel={`Suspend ${vendor.name}`}
-                        confirm={{ question: "Hide all their products?", yes: "Yes, suspend" }}
+                        confirm={{ question: "Hide all their products?", yes: "Yes, suspend", reasons: SUSPEND_REASONS }}
                         doneMessage={`${vendor.name} suspended. Their products are hidden.`}
                         undo={{ action: setVendorStatusAction, fields: { vendorId: vendor.id, status: "active" } }}
                       />

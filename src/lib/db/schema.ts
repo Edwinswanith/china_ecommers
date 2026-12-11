@@ -165,6 +165,39 @@ export interface FulfillmentEvent {
   createdAt: Date;
 }
 
+export const AUDIT_ACTIONS = [
+  "vendor.suspended",
+  "vendor.reinstated",
+  "product.taken_down",
+  "product.restored",
+  "shipment.status_changed",
+  "review.hidden",
+  "review.restored",
+  "sessions.revoked",
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/**
+ * One sensitive action: who did what, to what, when and why. Never holds
+ * passwords, tokens or full addresses.
+ */
+export interface AuditEntry {
+  id: string;
+  at: Date;
+  actorId: string;
+  actorRole: UserRole | "system";
+  actorName: string;
+  action: AuditAction;
+  targetType: "vendor" | "product" | "shipment" | "review" | "user";
+  targetId: string;
+  /** A human label for the target at the time, e.g. the product name. */
+  targetLabel: string;
+  reason: string | null;
+  /** The fields that changed, before and after. */
+  before: Readonly<Record<string, string | number | boolean | null>> | null;
+  after: Readonly<Record<string, string | number | boolean | null>> | null;
+}
+
 /** A signed-in browser. The cookie holds a random token; only its hash is stored here. */
 export interface StoredSession {
   /** SHA-256 of the cookie token. */
