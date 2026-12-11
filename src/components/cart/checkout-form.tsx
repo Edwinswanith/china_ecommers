@@ -56,9 +56,8 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
       if (result.ok) {
         setPlaced(true);
         cart.clear();
-        // Start the confirmation page at the top, so the thank-you message is not hidden under the header.
         window.scrollTo({ top: 0, behavior: "instant" });
-        router.push(`/orders/${result.orderId}?placed=1`);
+        router.push(`/pay/${result.orderId}`);
         return;
       }
       setErrors(result.errors);
@@ -124,7 +123,7 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
             <div className="mt-4 flex gap-3 rounded-xl bg-amber-50 p-4 text-amber-900">
               <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               <p className="text-[14.5px] leading-relaxed">
-                <strong className="font-semibold">Test mode.</strong> Online payment is not connected yet. You will not be charged for this order.
+                <strong className="font-semibold">Test mode.</strong> The next page stands in for the payment provider, so you can try a successful or a failed payment. No real money moves.
               </p>
             </div>
           )}
@@ -166,7 +165,7 @@ export function CheckoutForm({ defaultName, guest, paymentsLive }: CheckoutFormP
           </ul>
         ) : null}
         <button type="submit" className="btn btn-primary btn-lg mt-5 w-full" disabled={pending || placed || data.loading || data.rows.length === 0}>
-          <Lock size={16} aria-hidden="true" /> {pending || placed ? "Placing your order…" : "Place order"}
+          <Lock size={16} aria-hidden="true" /> {pending || placed ? "Holding your items…" : "Continue to payment"}
         </button>
         <p className="mt-3 text-center text-[13px] text-subtle">
           By ordering you agree to the <Link href="/policies/terms" className="underline underline-offset-2">terms</Link> and{" "}

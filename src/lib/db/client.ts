@@ -7,6 +7,7 @@ import type {
   MediaFile,
   Order,
   OrderItem,
+  PaymentAttempt,
   Product,
   ProductUpgrade,
   RateLimitWindow,
@@ -43,6 +44,7 @@ export interface Db {
   readonly events: Collection<Doc<StoredEvent>>;
   readonly upgrades: Collection<Doc<ProductUpgrade>>;
   readonly settings: Collection<Doc<SettingsVersion>>;
+  readonly paymentAttempts: Collection<Doc<PaymentAttempt>>;
 }
 
 export type Tx = ClientSession;
@@ -104,6 +106,10 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.upgrades.createIndex({ productId: 1 }, { unique: true }),
     db.upgrades.createIndex({ status: 1, createdAt: -1 }),
     db.settings.createIndex({ key: 1, effectiveFrom: -1, createdAt: -1 }),
+    db.paymentAttempts.createIndex({ providerPaymentId: 1 }, { unique: true }),
+    db.paymentAttempts.createIndex({ orderId: 1, createdAt: -1 }),
+    // Finds orders whose stock hold has run out.
+    db.orders.createIndex({ paymentStatus: 1, holdExpiresAt: 1 }),
   ]);
 }
 
@@ -131,6 +137,7 @@ async function connect(): Promise<Db> {
     events: database.collection("events"),
     upgrades: database.collection("upgrades"),
     settings: database.collection("settings"),
+    paymentAttempts: database.collection("payment_attempts"),
   };
   await ensureIndexes(db);
   return db;

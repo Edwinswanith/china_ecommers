@@ -5,6 +5,7 @@ import { scopeOrderShipments } from "@/lib/domain/country-scope";
 import { roundToWholeUnits } from "@/lib/domain/money";
 import { marketStages, UNSCOPED, vendorMatch, type ResolvedScope } from "./admin-scope";
 import { groupBy } from "./group";
+import { PAID_FOR_VENDOR } from "./vendor";
 
 export interface AdminOverview {
   readonly grossSalesMinor: number;
@@ -95,12 +96,13 @@ export async function getAdminOverview(scope: ResolvedScope = UNSCOPED): Promise
     db.vendors.countDocuments(scope.vendorIds ? { _id: { $in: [...scope.vendorIds] } } : {}),
     db.products.countDocuments({ status: "active", ...vendorMatch(scope) }),
     db.vendorOrders
-      .aggregate<{ _id: FulfillmentStatus; count: number }>([{ $match: vendorMatch(scope) }, ...marketStages(scope), { $group: { _id: "$status", count: { $sum: 1 } } }])
+      .aggregate<{ _id: FulfillmentStatus; count: number }>([{ $match: { ...vendorMatch(scope), ...PAID_FOR_VENDOR } }, ...marketStages(scope), { $group: { _id: "$status", count: { $sum: 1 } } }])
       .toArray(),
   ]);
   return {
     grossSalesMinor: sales.total,
-    orderCount: sales.count,
+    // Paid orders only: an order still waiting for payment, or one that expired unpaid, is not a sale.
+    orderCount: sales.paid,
     averageOrderMinor: sales.paid > 0 ? roundToWholeUnits(sales.total / sales.paid) : 0,
     // With a country selected, count the customers who ordered within it; otherwise everyone registered.
     customerCount: filtered ? sales.customers : registeredCustomers,
@@ -142,7 +144,7 @@ export async function listVendorSales(scope: ResolvedScope = UNSCOPED): Promise<
     db.vendors.find(scope.vendorIds ? { _id: { $in: [...scope.vendorIds] } } : {}).toArray(),
     db.vendorOrders
       .aggregate<VendorShipmentTotals>([
-        { $match: vendorMatch(scope) },
+        { $match: { ...vendorMatch(scope), ...PAID_FOR_VENDOR } },
         { $lookup: { from: "orders", localField: "orderId", foreignField: "_id", as: "order" } },
         ...(scope.market ? [{ $match: { "order.marketCountry": scope.market } }] : []),
         { $set: { paid: { $in: ["paid", "$order.paymentStatus"] } } },

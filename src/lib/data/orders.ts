@@ -92,3 +92,21 @@ export async function getReviewContext(
   });
   return { purchases, alreadyReviewed: existing !== null };
 }
+
+/** True when this customer, or this device as a guest, placed the order. Cheap check for actions. */
+export async function viewerOwnsOrder(orderId: string, viewer: OrderViewer): Promise<boolean> {
+  const owners = [
+    ...(viewer.customerId ? [{ _id: orderId, customerId: viewer.customerId }] : []),
+    ...(viewer.guestOrderIds.includes(orderId) ? [{ _id: orderId, customerId: null }] : []),
+  ];
+  if (owners.length === 0) return false;
+  const db = await getDb();
+  return (await db.orders.countDocuments({ $or: owners }, { limit: 1 })) > 0;
+}
+
+/** The most recent failed payment attempt on an order, so the payment page can say why. */
+export async function lastPaymentFailure(orderId: string): Promise<string | null> {
+  const db = await getDb();
+  const attempt = await db.paymentAttempts.find({ orderId, result: "failure-recorded" }).sort({ createdAt: -1 }).limit(1).next();
+  return attempt?.failureReason ?? null;
+}

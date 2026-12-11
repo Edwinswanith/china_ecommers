@@ -17,8 +17,18 @@ export function AddressBlock({ order }: { order: Pick<Order, "shippingAddress"> 
   );
 }
 
+const PAYMENT_LABELS: Readonly<Record<Order["paymentStatus"], string>> = {
+  pending: "Awaiting payment",
+  paid: "Paid",
+  failed: "Failed",
+  refunded: "Refunded",
+  expired: "Not paid (expired)",
+};
+
+/** Payments that moved no real money: the demo's simulated provider and the earlier placeholder. */
+const TEST_PROVIDERS = new Set(["simulated", "placeholder"]);
+
 export function TotalsBlock({ order }: { order: Order }) {
-  const paid = order.paymentStatus === "paid";
   return (
     <dl className="space-y-2.5 text-[14.5px]">
       <div className="flex justify-between"><dt>Items</dt><dd className="num">{formatMoney(order.subtotalMinor, order.currency)}</dd></div>
@@ -27,7 +37,7 @@ export function TotalsBlock({ order }: { order: Order }) {
       <div className="flex justify-between border-t border-line pt-3 text-[16px] font-bold"><dt>Total</dt><dd className="num">{formatMoney(order.totalMinor, order.currency)}</dd></div>
       <div className="flex justify-between pt-1 text-[13.5px] text-subtle">
         <dt>Payment</dt>
-        <dd className="font-medium">{paid ? "Paid" : "Not paid"}{order.paymentProvider === "placeholder" ? " (test mode)" : ""}</dd>
+        <dd className="font-medium">{PAYMENT_LABELS[order.paymentStatus]}{TEST_PROVIDERS.has(order.paymentProvider) ? " (test mode)" : ""}</dd>
       </div>
     </dl>
   );

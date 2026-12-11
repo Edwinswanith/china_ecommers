@@ -2,7 +2,7 @@ import { ChevronRight, Package } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProductImage } from "@/components/product-image";
-import { OrderStatusBadge } from "@/components/status-badge";
+import { Badge, OrderStatusBadge } from "@/components/status-badge";
 import { redirect } from "next/navigation";
 import { signOutOtherDevicesAction } from "@/lib/actions/auth";
 import { getOrderViewer } from "@/lib/auth/guest-orders";
@@ -56,7 +56,7 @@ export default async function OrdersPage({ searchParams }: PageProps) {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="num text-[15.5px] font-semibold">{order.number}</span>
-                    <OrderStatusBadge status={rollupOrderStatus(order.vendorOrders.map((v) => v.status))} />
+                    {order.paymentStatus === "pending" ? <Badge tone="signal">Awaiting payment</Badge> : order.paymentStatus === "expired" ? <Badge tone="muted">Not paid</Badge> : <OrderStatusBadge status={rollupOrderStatus(order.vendorOrders.map((v) => v.status))} />}
                   </div>
                   <p className="mt-1 truncate text-[14.5px] text-subtle">{order.items.map((i) => i.name).join(", ")}</p>
                   <p className="mt-0.5 text-[13px] text-subtle">

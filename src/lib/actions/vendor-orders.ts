@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PAID_FOR_VENDOR } from "@/lib/data/vendor";
 import { requireVendor } from "@/lib/auth/guards";
 import { recordAudit } from "@/lib/data/audit";
 import { getDb, newId, withTransaction } from "@/lib/db/client";
@@ -36,7 +37,7 @@ export async function updateShipmentAction(_prev: FormState, formData: FormData)
   const { vendorOrderId, intent, carrier, trackingNumber, vendorNote } = parsed.data;
 
   const db = await getDb();
-  const current = await db.vendorOrders.findOne({ _id: vendorOrderId, vendorId: vendor.id });
+  const current = await db.vendorOrders.findOne({ _id: vendorOrderId, vendorId: vendor.id, ...PAID_FOR_VENDOR });
   if (!current) return { ok: false, message: "Shipment not found." };
 
   const editable = current.status === "new" || current.status === "accepted" || current.status === "packed";

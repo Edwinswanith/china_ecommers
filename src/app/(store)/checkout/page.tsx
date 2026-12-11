@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CheckoutForm } from "@/components/cart/checkout-form";
 import { CheckoutSteps } from "@/components/checkout-steps";
 import { getSession } from "@/lib/auth/session";
-import { PAYMENTS_ARE_LIVE } from "@/lib/payments";
+import { PAYMENTS_ARE_LIVE } from "@/lib/payments/provider";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false, follow: false } };
 

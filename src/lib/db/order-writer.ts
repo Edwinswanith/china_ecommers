@@ -20,6 +20,9 @@ export interface NewOrderInput {
   readonly payment: PaymentResult;
   /** The money-settings version used to price the order, or null for the built-in demo figures. */
   readonly settingsVersionId?: string | null;
+  /** For an unpaid order: when its stock hold runs out. */
+  readonly holdExpiresAt?: Date | null;
+  readonly analyticsSessionId?: string | null;
 }
 
 export interface CreatedOrder {
@@ -53,7 +56,8 @@ function generateOrderNumber(): string {
  * Persist an order atomically: the order, one vendor order per shipment,
  * the line items, the first timeline event, and the stock decrement.
  * Stock is decremented with a guarded update so two buyers cannot both
- * take the last unit.
+ * take the last unit. For an unpaid order that decrement is the stock hold,
+ * which releaseHold gives back if the order is never paid.
  */
 export async function insertOrder(db: Db, input: NewOrderInput): Promise<CreatedOrder> {
   const { draft } = input;
@@ -78,6 +82,9 @@ export async function insertOrder(db: Db, input: NewOrderInput): Promise<Created
         paymentStatus: input.payment.status,
         paymentProvider: input.payment.provider,
         paymentRef: input.payment.reference,
+        holdExpiresAt: input.payment.status === "pending" ? (input.holdExpiresAt ?? null) : null,
+        paidAt: input.payment.status === "paid" ? now : null,
+        analyticsSessionId: input.analyticsSessionId ?? null,
         shippingAddress: input.shippingAddress,
         createdAt: now,
       },
@@ -96,6 +103,7 @@ export async function insertOrder(db: Db, input: NewOrderInput): Promise<Created
           status: "new",
           subtotalMinor: shipment.subtotalMinor,
           shippingMinor: shipment.shippingMinor,
+          awaitingPayment: input.payment.status !== "paid",
           packageCount: null,
           weightGrams: null,
           lengthCm: null,

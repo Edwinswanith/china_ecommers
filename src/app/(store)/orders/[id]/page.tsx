@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { CheckoutSteps } from "@/components/checkout-steps";
+import { PaymentNotice } from "@/components/payment-notice";
 import { AddressBlock, TotalsBlock } from "@/components/order-summary";
 import { ShipmentCard } from "@/components/shipment-card";
 import { OrderStatusBadge } from "@/components/status-badge";
@@ -38,9 +39,9 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
 
   return (
     <div className="shell py-8 md:py-10">
-      {placed ? (
+      {placed && order.paymentStatus === "paid" ? (
         <>
-          <CheckoutSteps current={3} />
+          <CheckoutSteps current={4} />
           <div className="animate-rise mb-8 mt-6 flex flex-col gap-4 rounded-3xl bg-ok-soft p-6 sm:flex-row sm:items-center md:p-8" role="status">
             <span className="pop-in grid h-14 w-14 shrink-0 place-items-center rounded-full bg-ok text-on-ok">
               <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -57,6 +58,8 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
           </div>
         </>
       ) : null}
+
+      <PaymentNotice order={order} />
 
       {isGuest ? (
         <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">

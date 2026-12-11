@@ -10,6 +10,7 @@ import { listAdminOrdersPage } from "@/lib/data/admin-orders";
 import { getAdminScope } from "@/lib/data/admin-scope";
 import { ADMIN_ORDER_VIEWS, findView, orderListHref } from "@/lib/domain/order-views";
 import { parsePage } from "@/lib/domain/paging";
+import { releaseExpiredHolds } from "@/lib/payments/events";
 
 export const metadata: Metadata = { title: "Orders" };
 
@@ -24,6 +25,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const active = findView(ADMIN_ORDER_VIEWS, params.view);
   const { scope, resolved, label } = await getAdminScope();
+  await releaseExpiredHolds();
   const { rows, window, counts } = await listAdminOrdersPage(ADMIN_ORDER_VIEWS, active, parsePage(params.page), resolved);
   const exportHref = active.key === "all" ? `${BASE}/export` : `${BASE}/export?view=${active.key}`;
   return (

@@ -1,9 +1,9 @@
 import { Check } from "lucide-react";
 
-const STEPS = ["Cart", "Delivery and payment", "Order placed"] as const;
+const STEPS = ["Cart", "Delivery", "Payment", "Order placed"] as const;
 
 /** Progress indicator shown across the cart, checkout and confirmation pages. */
-export function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
+export function CheckoutSteps({ current }: { current: 1 | 2 | 3 | 4 }) {
   return (
     <ol className="flex items-center gap-2 text-[13.5px] font-medium sm:gap-3" aria-label="Checkout progress">
       {STEPS.map((label, index) => {

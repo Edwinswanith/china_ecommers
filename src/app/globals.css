@@ -495,7 +495,8 @@ html[data-theme="dark"] .store-theme :is(.text-amber-900, .text-amber-800) { col
 html[data-theme="dark"] .store-theme :is(.bg-red-50) { background-color: rgb(255 107 107 / 0.12); }
 html[data-theme="dark"] .store-theme :is(.bg-slate-100) { background-color: #22222d; }
 html[data-theme="dark"] .store-theme :is(.text-slate-700) { color: #cfcde0; }
-html[data-theme="dark"] .store-theme :is(.text-slate-500) { color: #a6a3b5; }
+/* Muted greys (including the cancelled badge) stay readable on dark surfaces. */
+html[data-theme="dark"] .store-theme :is(.text-slate-500, .text-slate-600) { color: #a6a3b5; }
 html[data-theme="dark"] .store-theme .card-glow:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
 
 /* ---------- Ambient backdrop: drifting light, a faint blueprint grid and film grain ---------- */

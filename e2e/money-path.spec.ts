@@ -51,9 +51,18 @@ test("a guest can browse, add from the drawer, and place an order", async ({ pag
     await page.getByLabel("City").fill("Chennai");
     await page.getByLabel("PIN code").fill("600001");
     await page.getByLabel("State").selectOption({ label: "Tamil Nadu" });
-    const place = page.getByRole("button", { name: "Place order" });
+    const place = page.getByRole("button", { name: "Continue to payment" });
     await expect(place).toBeEnabled();
     await place.click();
+  });
+
+  await test.step("pay on the test-mode payment page", async () => {
+    await page.waitForURL(/\/pay\//, { timeout: 30_000 });
+    await expect(page.getByText("Test mode").first()).toBeVisible();
+    await page.waitForTimeout(800);
+    const contrast = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    expect(contrast.violations.flatMap((v) => v.nodes.map((n) => n.target.join(" "))), "payment page has low-contrast text").toEqual([]);
+    await page.getByRole("button", { name: /^Pay ₹/ }).click();
   });
 
   await test.step("the order page confirms the order", async () => {

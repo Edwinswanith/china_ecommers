@@ -11,7 +11,7 @@ import type { MoneySettings, SettingGroup } from "@/lib/domain/store-settings";
 export const USER_ROLES = ["customer", "vendor", "admin"] as const;
 export const VENDOR_STATUSES = ["active", "suspended"] as const;
 export const PRODUCT_STATUSES = ["active", "draft", "archived"] as const;
-export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"] as const;
+export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded", "expired"] as const;
 export const FULFILLMENT_STATUSES = ["new", "accepted", "packed", "shipped", "delivered", "cancelled"] as const;
 
 export type UserRole = (typeof USER_ROLES)[number];
@@ -123,6 +123,11 @@ export interface Order {
   /** The money-settings version that priced this order. Absent on orders placed before settings existed. */
   settingsVersionId?: string | null;
   paymentStatus: PaymentStatus;
+  /** While payment is pending, the stock is held until this time. Null once paid or released. */
+  holdExpiresAt?: Date | null;
+  paidAt?: Date | null;
+  /** The anonymous analytics session that placed the order (only with consent), so the purchase is credited when paid. */
+  analyticsSessionId?: string | null;
   paymentProvider: string;
   paymentRef: string | null;
   shippingAddress: ShippingAddress;
@@ -138,6 +143,8 @@ export interface VendorOrder {
   subtotalMinor: number;
   /** This seller's delivery charge. Absent on orders placed before delivery was charged. */
   shippingMinor?: number;
+  /** True until the shopper pays. Vendors never see a shipment that is still awaiting payment. */
+  awaitingPayment?: boolean;
   packageCount: number | null;
   weightGrams: number | null;
   lengthCm: number | null;
@@ -327,4 +334,23 @@ export interface SettingsVersion {
   createdAt: Date;
   createdById: string;
   createdByName: string;
+}
+
+/**
+ * One payment event from the provider (simulated in the demo, Razorpay later).
+ * The provider's payment id is unique, so a repeated event is stored once and
+ * acted on once.
+ */
+export interface PaymentAttempt {
+  id: string;
+  orderId: string;
+  provider: string;
+  providerPaymentId: string;
+  outcome: "succeeded" | "failed";
+  /** What the event did: "confirmed", "failure-recorded", or why it was refused. */
+  result: "confirmed" | "failure-recorded" | "already-paid" | "expired" | "amount-mismatch" | "not-payable";
+  method: "upi" | "card" | "netbanking";
+  amountMinor: number;
+  failureReason: string | null;
+  createdAt: Date;
 }

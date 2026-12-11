@@ -9,7 +9,7 @@ const TONES: Readonly<Record<Tone, { pill: string; dot: string }>> = {
   signal: { pill: "bg-brand-soft text-brand-dark", dot: "bg-brand" },
   dark: { pill: "bg-indigo-50 text-indigo-700", dot: "bg-indigo-500" },
   ok: { pill: "bg-ok-soft text-ok", dot: "bg-ok" },
-  muted: { pill: "bg-slate-100 text-slate-500 line-through", dot: "bg-slate-300" },
+  muted: { pill: "bg-slate-100 text-slate-600 line-through", dot: "bg-slate-400" },
 };
 
 const FULFILLMENT_TONES: Readonly<Record<FulfillmentStatus, Tone>> = {

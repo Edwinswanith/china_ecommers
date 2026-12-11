@@ -6,6 +6,8 @@ import { pageWindow, type PageWindow } from "@/lib/domain/paging";
 import { groupBy } from "./group";
 
 export const LOW_STOCK_THRESHOLD = 10;
+/** Vendors only ever see shipments the shopper has paid for. */
+export const PAID_FOR_VENDOR = { awaitingPayment: { $ne: true } } as const;
 const LIST_LIMIT = 200;
 
 export interface VendorStats {
@@ -21,7 +23,7 @@ export async function getVendorStats(vendorId: string): Promise<VendorStats> {
   const db = await getDb();
   const [statusRows, revenueRows, productCount, lowStockCount] = await Promise.all([
     db.vendorOrders
-      .aggregate<{ _id: FulfillmentStatus; count: number }>([{ $match: { vendorId } }, { $group: { _id: "$status", count: { $sum: 1 } } }])
+      .aggregate<{ _id: FulfillmentStatus; count: number }>([{ $match: { vendorId, ...PAID_FOR_VENDOR } }, { $group: { _id: "$status", count: { $sum: 1 } } }])
       .toArray(),
     // Revenue counts shipments that were not cancelled, on orders that were paid.
     db.vendorOrders
@@ -53,7 +55,7 @@ function summarise(order: Order | undefined): OrderSummary {
 }
 
 function shipmentFilter(vendorId: string, statuses?: readonly FulfillmentStatus[]): Filter<Doc<VendorOrder>> {
-  return statuses && statuses.length > 0 ? { vendorId, status: { $in: [...statuses] } } : { vendorId };
+  return statuses && statuses.length > 0 ? { vendorId, ...PAID_FOR_VENDOR, status: { $in: [...statuses] } } : { vendorId, ...PAID_FOR_VENDOR };
 }
 
 async function enrichShipments(shipments: readonly VendorOrder[]) {
@@ -85,7 +87,7 @@ export async function listVendorOrdersPage(vendorId: string, statuses: readonly 
 /** Scoped by vendorId so a vendor can never read another vendor's shipment. */
 export async function getVendorOrder(vendorOrderId: string, vendorId: string) {
   const db = await getDb();
-  const doc = await db.vendorOrders.findOne({ _id: vendorOrderId, vendorId });
+  const doc = await db.vendorOrders.findOne({ _id: vendorOrderId, vendorId, ...PAID_FOR_VENDOR });
   if (!doc) return null;
   const [orderDoc, itemDocs, eventDocs] = await Promise.all([
     db.orders.findOne({ _id: doc.orderId }),

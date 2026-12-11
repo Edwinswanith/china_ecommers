@@ -5,7 +5,6 @@ import { rememberGuestOrder } from "@/lib/auth/guest-orders";
 import { getSession } from "@/lib/auth/session";
 import { DEFAULT_MARKET } from "@/lib/config/markets";
 import { getProductsByIds, type ProductListing } from "@/lib/data/catalog";
-import { recordPurchaseEvent } from "@/lib/data/events";
 import { getDb } from "@/lib/db/client";
 import { insertOrder, OutOfStockError } from "@/lib/db/order-writer";
 import { getMoneySettings } from "@/lib/data/settings";
@@ -13,7 +12,9 @@ import { buildOrderDraft, type PricedProduct } from "@/lib/domain/cart";
 import { withCommission } from "@/lib/domain/commission";
 import { formatMoney } from "@/lib/domain/money";
 import { pricingRulesOf, type PricingRules } from "@/lib/domain/store-settings";
-import { charge } from "@/lib/payments";
+import { holdExpiry } from "@/lib/domain/payments";
+import { releaseExpiredHolds } from "@/lib/payments/events";
+import { PAYMENT_PROVIDER } from "@/lib/payments/provider";
 import { clientAddress, isRateLimited } from "@/lib/rate-limit";
 import { addressSchema, cartLinesSchema, guestContactSchema } from "@/lib/validation/schemas";
 
@@ -70,6 +71,8 @@ export interface CartSnapshot {
 /** Current price and stock for the products in a browser cart, plus the delivery and duty rules. */
 export async function loadCart(productIds: readonly string[]): Promise<CartSnapshot> {
   const ids = productIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 50);
+  // Stock held by orders nobody paid for goes back on sale before the cart reads it.
+  if (ids.length > 0) await releaseExpiredHolds();
   const [products, settings] = await Promise.all([ids.length > 0 ? getProductsByIds(ids) : Promise.resolve([]), getMoneySettings()]);
   return {
     products: products.map(toCartProduct),
@@ -114,6 +117,8 @@ export async function placeOrderAction(rawLines: unknown, rawAddress: unknown, r
     return { ok: false, errors: ["Please check your delivery address."], fieldErrors };
   }
 
+  // Unpaid orders whose time ran out give their stock back first, so it can be bought now.
+  await releaseExpiredHolds();
   const [products, settings] = await Promise.all([getProductsByIds(lines.data.map((l) => l.productId)), getMoneySettings()]);
   const result = buildOrderDraft(lines.data, products.map(toPriced), pricingRulesOf(settings.values));
   if (!result.ok) return { ok: false, errors: result.errors };
@@ -124,8 +129,10 @@ export async function placeOrderAction(rawLines: unknown, rawAddress: unknown, r
   }
 
   try {
-    const payment = await charge({ amountMinor: result.draft.totalMinor, currency: result.draft.currency, customerId: session?.userId ?? null });
-    if (payment.status === "failed") return { ok: false, errors: ["Payment was declined. Please try another method."] };
+    const now = new Date();
+    // Only sent by browsers that allowed analytics; links the purchase to that anonymous session once it is paid.
+    const analyticsSession = typeof rawAnalyticsSession === "string" && /^[0-9a-f-]{36}$/i.test(rawAnalyticsSession) ? rawAnalyticsSession : null;
+    // The order waits for payment with its stock held; the payment page takes it from here.
     const order = await insertOrder(await getDb(), {
       customerId: session?.userId ?? null,
       guestEmail,
@@ -133,22 +140,12 @@ export async function placeOrderAction(rawLines: unknown, rawAddress: unknown, r
       // Commission is fixed now, from the rates in force, and stored on each line.
       draft: withCommission(result.draft, new Map(products.map((p) => [p.id, p.categoryId])), settings.values),
       shippingAddress: { ...address.data, country: DEFAULT_MARKET.code },
-      payment,
+      payment: { provider: PAYMENT_PROVIDER, reference: null, status: "pending" },
       settingsVersionId: settings.versionId,
+      holdExpiresAt: holdExpiry(now),
+      analyticsSessionId: analyticsSession,
     });
     if (!session) await rememberGuestOrder(order.id);
-    // Only sent by browsers that allowed analytics; links the purchase to that anonymous session.
-    const analyticsSession = typeof rawAnalyticsSession === "string" && /^[0-9a-f-]{36}$/i.test(rawAnalyticsSession) ? rawAnalyticsSession : null;
-    if (analyticsSession) {
-      await recordPurchaseEvent({
-        sessionId: analyticsSession,
-        orderId: order.id,
-        currency: result.draft.currency,
-        items: result.draft.shipments.flatMap((shipment) =>
-          shipment.items.map((item) => ({ productId: item.productId, sellerId: shipment.vendorId, quantity: item.quantity, unitPriceMinor: item.unitPriceMinor })),
-        ),
-      });
-    }
     revalidatePath("/", "layout");
     return { ok: true, orderId: order.id };
   } catch (error: unknown) {
