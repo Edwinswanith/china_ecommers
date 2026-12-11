@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth/guards";
 import type { Metadata } from "next";
+import { ExportLink } from "@/components/dashboard/export-link";
 import { PageHeader } from "@/components/dashboard/shell";
 import { Badge } from "@/components/status-badge";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -22,9 +23,9 @@ export default async function AdminVendorsPage() {
   const countries = new Set(vendors.map((v) => v.countryCode)).size;
   return (
     <>
-      <PageHeader eyebrow={`${vendors.length} ${vendors.length === 1 ? "vendor" : "vendors"} · ${countries} ${countries === 1 ? "country" : "countries"}${salesNote}`} title="Vendors" />
+      <PageHeader eyebrow={`${vendors.length} ${vendors.length === 1 ? "vendor" : "vendors"} · ${countries} ${countries === 1 ? "country" : "countries"}${salesNote}`} title="Vendors" action={vendors.length > 0 ? <ExportLink href="/admin/vendors/export" /> : null} />
       <div className="panel overflow-x-auto">
-        <table className="data-table">
+        <table className="data-table stack">
           <thead>
             <tr>
               <th>Vendor</th>
@@ -43,18 +44,18 @@ export default async function AdminVendorsPage() {
               const suspended = vendor.status === "suspended";
               return (
                 <tr key={vendor.id}>
-                  <td className="min-w-[13rem]">
+                  <td data-primary className="min-w-[13rem]">
                     <span className="font-medium">{vendor.name}</span>
                     <span className="block text-[12.5px] text-subtle">{vendor.contactEmail}</span>
                   </td>
-                  <td className="whitespace-nowrap">{vendor.city}, {countryName(vendor.countryCode)}</td>
-                  <td className="whitespace-nowrap text-subtle">{formatDate(vendor.createdAt)}</td>
-                  <td className="num text-right">{vendor.productCount}</td>
-                  <td className="num text-right">{vendor.shipmentCount}</td>
-                  <td className={`num text-right ${vendor.pendingCount > 0 ? "font-bold text-amber-700" : ""}`}>{vendor.pendingCount}</td>
-                  <td className="num text-right font-semibold">{formatMoney(vendor.revenueMinor, "INR")}</td>
-                  <td>{suspended ? <Badge tone="signal">Suspended</Badge> : <Badge tone="ok">Active</Badge>}</td>
-                  <td className="text-right">
+                  <td data-label="Location" className="whitespace-nowrap">{vendor.city}, {countryName(vendor.countryCode)}</td>
+                  <td data-label="Joined" className="whitespace-nowrap text-subtle">{formatDate(vendor.createdAt)}</td>
+                  <td data-label="Products" className="num text-right">{vendor.productCount}</td>
+                  <td data-label="Shipments" className="num text-right">{vendor.shipmentCount}</td>
+                  <td data-label="Pending" className={`num text-right ${vendor.pendingCount > 0 ? "font-bold text-amber-700" : ""}`}>{vendor.pendingCount}</td>
+                  <td data-label="Sales" className="num text-right font-semibold">{formatMoney(vendor.revenueMinor, "INR")}</td>
+                  <td data-label="Status">{suspended ? <Badge tone="signal">Suspended</Badge> : <Badge tone="ok">Active</Badge>}</td>
+                  <td data-actions className="text-right">
                     {suspended ? (
                       <ConfirmAction action={setVendorStatusAction} fields={{ vendorId: vendor.id, status: "active" }} label="Reinstate" ariaLabel={`Reinstate ${vendor.name}`} doneMessage={`${vendor.name} reinstated. Their products are back on the store.`} />
                     ) : (

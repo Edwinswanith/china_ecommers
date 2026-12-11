@@ -2,6 +2,7 @@ import "server-only";
 import type { Filter } from "mongodb";
 import { byId, fromDoc, getDb, type Doc } from "@/lib/db/client";
 import type { FulfillmentEvent, FulfillmentStatus, Order, OrderItem, Product, VendorOrder } from "@/lib/db/schema";
+import { pageWindow, type PageWindow } from "@/lib/domain/paging";
 import { groupBy } from "./group";
 
 export const LOW_STOCK_THRESHOLD = 10;
@@ -51,16 +52,34 @@ function summarise(order: Order | undefined): OrderSummary {
   };
 }
 
-export async function listVendorOrders(vendorId: string, statuses?: readonly FulfillmentStatus[]) {
+function shipmentFilter(vendorId: string, statuses?: readonly FulfillmentStatus[]): Filter<Doc<VendorOrder>> {
+  return statuses && statuses.length > 0 ? { vendorId, status: { $in: [...statuses] } } : { vendorId };
+}
+
+async function enrichShipments(shipments: readonly VendorOrder[]) {
   const db = await getDb();
-  const filter: Filter<Doc<VendorOrder>> = statuses && statuses.length > 0 ? { vendorId, status: { $in: [...statuses] } } : { vendorId };
-  const shipments = (await db.vendorOrders.find(filter).sort({ createdAt: -1 }).limit(LIST_LIMIT).toArray()).map((doc) => fromDoc<VendorOrder>(doc));
   const [orders, itemDocs] = await Promise.all([
     byId(db.orders, shipments.map((s) => s.orderId)),
     db.orderItems.find({ vendorOrderId: { $in: shipments.map((s) => s.id) } }).toArray(),
   ]);
   const items = groupBy(itemDocs.map((doc) => fromDoc<OrderItem>(doc)), (i) => i.vendorOrderId);
   return shipments.map((shipment) => ({ ...shipment, order: summarise(orders.get(shipment.orderId)), items: items.get(shipment.id) ?? [] }));
+}
+
+export type VendorOrderRow = Awaited<ReturnType<typeof enrichShipments>>[number];
+
+/** Always filtered by vendorId: a vendor only ever sees their own shipments. */
+export async function listVendorOrders(vendorId: string, statuses?: readonly FulfillmentStatus[], limit: number = LIST_LIMIT, skip = 0): Promise<VendorOrderRow[]> {
+  const db = await getDb();
+  const docs = await db.vendorOrders.find(shipmentFilter(vendorId, statuses)).sort({ createdAt: -1, _id: 1 }).skip(skip).limit(limit).toArray();
+  return enrichShipments(docs.map((doc) => fromDoc<VendorOrder>(doc)));
+}
+
+export async function listVendorOrdersPage(vendorId: string, statuses: readonly FulfillmentStatus[] | undefined, page: number): Promise<{ rows: VendorOrderRow[]; window: PageWindow }> {
+  const db = await getDb();
+  const total = await db.vendorOrders.countDocuments(shipmentFilter(vendorId, statuses));
+  const window = pageWindow(total, page);
+  return { rows: await listVendorOrders(vendorId, statuses, window.limit, window.skip), window };
 }
 
 /** Scoped by vendorId so a vendor can never read another vendor's shipment. */

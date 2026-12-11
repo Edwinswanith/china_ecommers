@@ -2,51 +2,39 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/guards";
 import Link from "next/link";
 import { AdminOrdersTable } from "@/components/dashboard/admin-orders-table";
+import { ExportLink } from "@/components/dashboard/export-link";
+import { Pager } from "@/components/dashboard/pager";
 import { PageHeader } from "@/components/dashboard/shell";
 import { countryName } from "@/lib/config/markets";
-import { listAllOrders } from "@/lib/data/admin";
+import { listAdminOrdersPage } from "@/lib/data/admin-orders";
 import { getAdminScope } from "@/lib/data/admin-scope";
-import { rollupOrderStatus, type OrderStatus } from "@/lib/domain/fulfillment";
+import { ADMIN_ORDER_VIEWS, findView, orderListHref } from "@/lib/domain/order-views";
+import { parsePage } from "@/lib/domain/paging";
 
 export const metadata: Metadata = { title: "Orders" };
 
-const VIEWS: ReadonlyArray<{ key: string; label: string; statuses?: readonly OrderStatus[] }> = [
-  { key: "all", label: "All" },
-  { key: "pending", label: "Pending", statuses: ["processing", "partially_shipped"] },
-  { key: "shipped", label: "In transit", statuses: ["shipped"] },
-  { key: "delivered", label: "Delivered", statuses: ["delivered"] },
-  { key: "cancelled", label: "Cancelled", statuses: ["cancelled"] },
-];
+const BASE = "/admin/orders";
 
 interface PageProps {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; page?: string }>;
 }
 
 export default async function AdminOrdersPage({ searchParams }: PageProps) {
   await requireAdmin();
-  const { view } = await searchParams;
-  const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
+  const params = await searchParams;
+  const active = findView(ADMIN_ORDER_VIEWS, params.view);
   const { scope, resolved, label } = await getAdminScope();
-  const all = await listAllOrders(undefined, resolved);
-  const statusOf = (order: (typeof all)[number]): OrderStatus => rollupOrderStatus(order.vendorOrders.map((v) => v.status));
-  const rows = active.statuses ? all.filter((order) => active.statuses?.includes(statusOf(order))) : all;
+  const { rows, window, counts } = await listAdminOrdersPage(ADMIN_ORDER_VIEWS, active, parsePage(params.page), resolved);
+  const exportHref = active.key === "all" ? `${BASE}/export` : `${BASE}/export?view=${active.key}`;
   return (
     <>
-      <PageHeader eyebrow={label} title="Orders" />
+      <PageHeader eyebrow={label} title="Orders" action={counts[active.key] > 0 ? <ExportLink href={exportHref} /> : null} />
       <nav aria-label="Filter orders" className="mb-5 flex flex-wrap gap-2">
-        {VIEWS.map((v) => {
-          const count = v.statuses ? all.filter((order) => v.statuses?.includes(statusOf(order))).length : all.length;
-          return (
-            <Link
-              key={v.key}
-              href={v.key === "all" ? "/admin/orders" : `/admin/orders?view=${v.key}`}
-              aria-current={v.key === active.key ? "page" : undefined}
-              className={`chip ${v.key === active.key ? "chip-active" : ""}`}
-            >
-              {v.label} · {count}
-            </Link>
-          );
-        })}
+        {ADMIN_ORDER_VIEWS.map((v) => (
+          <Link key={v.key} href={orderListHref(BASE, v.key)} aria-current={v.key === active.key ? "page" : undefined} className={`chip ${v.key === active.key ? "chip-active" : ""}`}>
+            {v.label} · {counts[v.key] ?? 0}
+          </Link>
+        ))}
       </nav>
       {scope.vendorCountry ? (
         <p className="mb-4 max-w-2xl text-[14px] text-subtle">
@@ -54,6 +42,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps) {
         </p>
       ) : null}
       <AdminOrdersTable rows={rows} />
+      <Pager window={window} noun="orders" hrefFor={(page) => orderListHref(BASE, active.key, page)} />
     </>
   );
 }

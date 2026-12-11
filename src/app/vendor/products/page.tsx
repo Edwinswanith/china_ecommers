@@ -30,7 +30,7 @@ export default async function VendorProductsPage({ searchParams }: PageProps) {
         </div>
       ) : (
         <div className="panel overflow-x-auto">
-          <table className="data-table">
+          <table className="data-table stack">
             <thead>
               <tr>
                 <th>Product</th>
@@ -44,17 +44,17 @@ export default async function VendorProductsPage({ searchParams }: PageProps) {
             <tbody>
               {products.map((product) => (
                 <tr key={product.id}>
-                  <td className="min-w-[15rem]">
+                  <td data-primary className="min-w-[15rem]">
                     <div className="flex items-center gap-3">
                       <div className="w-11 shrink-0 overflow-hidden rounded-lg"><ProductImage src={product.images[0]} alt="" sizes="44px" /></div>
                       <span className="font-medium">{product.name}</span>
                     </div>
                   </td>
-                  <td className="num text-subtle">{product.sku}</td>
-                  <td className="num text-right">{formatMoney(product.priceMinor, product.currency)}</td>
-                  <td className={`num text-right ${product.stock <= LOW_STOCK_THRESHOLD ? "font-bold text-amber-700" : ""}`}>{product.stock}</td>
-                  <td>{product.status === "active" ? <Badge tone="ok">Live</Badge> : <Badge tone="neutral">Draft</Badge>}</td>
-                  <td>
+                  <td data-label="SKU" className="num text-subtle">{product.sku}</td>
+                  <td data-label="Price" className="num text-right">{formatMoney(product.priceMinor, product.currency)}</td>
+                  <td data-label="Stock" className={`num text-right ${product.stock <= LOW_STOCK_THRESHOLD ? "font-bold text-amber-700" : ""}`}>{product.stock}</td>
+                  <td data-label="Status">{product.status === "active" ? <Badge tone="ok">Live</Badge> : <Badge tone="neutral">Draft</Badge>}</td>
+                  <td data-actions>
                     <div className="flex justify-end gap-2">
                       {product.status === "active" ? <Link href={`/products/${product.slug}`} className="btn btn-ghost btn-sm">View</Link> : null}
                       <Link href={`/vendor/products/${product.id}`} className="btn btn-ghost btn-sm">Edit</Link>

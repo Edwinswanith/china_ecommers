@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/guards";
 import Link from "next/link";
 import { PendingUpgrades } from "@/components/dashboard/pending-upgrades";
+import { ExportLink } from "@/components/dashboard/export-link";
 import { PageHeader } from "@/components/dashboard/shell";
 import { ProductImage } from "@/components/product-image";
 import { Badge } from "@/components/status-badge";
@@ -26,10 +27,10 @@ export default async function AdminProductsPage() {
   const live = products.filter((p) => p.status === "active").length;
   return (
     <>
-      <PageHeader eyebrow={`${live} live · ${products.length} total${from}`} title="Products" />
+      <PageHeader eyebrow={`${live} live · ${products.length} total${from}`} title="Products" action={products.length > 0 ? <ExportLink href="/admin/products/export" /> : null} />
       <PendingUpgrades items={pendingUpgrades} />
       <div className="panel overflow-x-auto">
-        <table className="data-table">
+        <table className="data-table stack">
           <thead>
             <tr>
               <th>Product</th>
@@ -45,7 +46,7 @@ export default async function AdminProductsPage() {
           <tbody>
             {products.map((product) => (
               <tr key={product.id}>
-                <td className="min-w-[15rem]">
+                <td data-primary className="min-w-[15rem]">
                   <div className="flex items-center gap-3">
                     <div className="w-11 shrink-0 overflow-hidden rounded-lg"><ProductImage src={product.image} alt="" sizes="44px" /></div>
                     {product.status === "active" ? (
@@ -55,15 +56,15 @@ export default async function AdminProductsPage() {
                     )}
                   </div>
                 </td>
-                <td>{product.vendorName}</td>
-                <td className="text-subtle">{product.categoryName}</td>
-                <td className="whitespace-nowrap text-subtle">{formatDate(product.createdAt)}</td>
-                <td className="num text-right">{formatMoney(product.priceMinor, product.currency)}</td>
-                <td className="num text-right">{product.stock}</td>
-                <td>
+                <td data-label="Vendor">{product.vendorName}</td>
+                <td data-label="Collection" className="text-subtle">{product.categoryName}</td>
+                <td data-label="Listed" className="whitespace-nowrap text-subtle">{formatDate(product.createdAt)}</td>
+                <td data-label="Price" className="num text-right">{formatMoney(product.priceMinor, product.currency)}</td>
+                <td data-label="Stock" className="num text-right">{product.stock}</td>
+                <td data-label="Status">
                   {product.status === "active" ? <Badge tone="ok">Live</Badge> : product.status === "draft" ? <Badge tone="neutral">Draft</Badge> : <Badge tone="muted">Removed</Badge>}
                 </td>
-                <td className="text-right">
+                <td data-actions className="text-right">
                   {product.status === "draft" ? null : product.status === "active" ? (
                     <ConfirmAction
                       action={setProductStatusAction}

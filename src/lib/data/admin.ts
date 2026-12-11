@@ -226,6 +226,14 @@ export async function listAllOrders(limit = 200, scope: ResolvedScope = UNSCOPED
     ...(scopedOrderIds ? { _id: { $in: scopedOrderIds } } : {}),
   };
   const orders = (await db.orders.find(filter).sort({ createdAt: -1 }).limit(limit).toArray()).map((doc) => fromDoc<Order>(doc));
+  return enrichOrders(orders, scope);
+}
+
+export type AdminOrderRow = Awaited<ReturnType<typeof enrichOrders>>[number];
+
+/** Adds the customer, the shipments in scope with vendor names, and unit counts. Keeps the given order. */
+export async function enrichOrders(orders: readonly Order[], scope: ResolvedScope = UNSCOPED) {
+  const db = await getDb();
   const orderIds = orders.map((o) => o.id);
   const [customers, shipmentDocs, itemDocs] = await Promise.all([
     byId(db.users, orders.flatMap((o) => (o.customerId ? [o.customerId] : []))),
