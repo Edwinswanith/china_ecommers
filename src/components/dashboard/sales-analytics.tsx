@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LineChart } from "@/components/charts/line-chart";
 import type { PeriodComparison, SalesHistory, TopProduct } from "@/lib/data/analytics";
 import { PeriodPicker } from "@/components/dashboard/period-picker";
+import { SalesBreakdownPanel } from "@/components/dashboard/sales-breakdown";
 import {
   FORECAST_WEEKS,
   forecastWeekLabels,
@@ -167,7 +168,7 @@ export function SalesAnalytics({ basePath, view, range, history, topProducts, or
       <PeriodPicker basePath={basePath} range={range} today={history.endDay} />
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <ComparisonTile label="Sales" format="money" comparison={sales} against={against} />
+        <ComparisonTile label="Net sales" format="money" comparison={sales} against={against} />
         <ComparisonTile label={ordersLabel} format="count" comparison={orders} against={against} />
         <ComparisonTile label="Average order value" format="money" comparison={compare(average(sales.current, orders.current), average(sales.previous, orders.previous))} against={against} />
         <ComparisonTile label="Average sales per day" format="money" comparison={compare(average(sales.current, range.days), average(sales.previous, range.days))} against={against} />
@@ -216,8 +217,10 @@ export function SalesAnalytics({ basePath, view, range, history, topProducts, or
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <TopProductsPanel products={topProducts} period={period} />
+        {/* Discounts and refunds are not recorded yet, so they show as "None yet" rather than a misleading ₹0. */}
+        <SalesBreakdownPanel inputs={{ grossMinor: sales.current, discountsMinor: null, refundsMinor: null }} currency={CURRENCY} period={period} />
       </div>
     </section>
   );
