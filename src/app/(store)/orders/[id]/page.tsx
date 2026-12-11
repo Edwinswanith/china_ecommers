@@ -86,7 +86,7 @@ export default async function OrderPage({ params, searchParams }: PageProps) {
       <div className="grid gap-8 lg:grid-cols-[1.9fr_1fr]">
         <div className="space-y-6">
           {order.vendorOrders.map((shipment, index) => (
-            <ShipmentCard key={shipment.id} index={index} total={order.vendorOrders.length} currency={order.currency} shipment={shipment} />
+            <ShipmentCard key={shipment.id} index={index} total={order.vendorOrders.length} currency={order.currency} shipment={shipment} invoiceHref={order.paymentStatus === "paid" ? `/orders/${order.id}/invoice/${shipment.id}` : null} />
           ))}
           {delivered.length > 0 ? (
             <div className="rounded-2xl bg-brand-soft p-5">

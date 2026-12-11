@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { buildOrderDraft, type CartLine, type PricedProduct } from "@/lib/domain/cart";
 import { withCommission } from "@/lib/domain/commission";
+import { demoTaxFor } from "@/lib/domain/invoices";
 import { DEMO_MONEY_SETTINGS, NO_CHARGES } from "@/lib/domain/store-settings";
 import type { FulfillmentStatus } from "@/lib/domain/fulfillment";
 import { newId, type Db } from "./client";
@@ -112,6 +113,8 @@ export async function seed(db: Db): Promise<void> {
       about: v.about,
       contactEmail: v.email,
       contactPhone: "",
+      address: v.address,
+      gstin: null,
       status: "active",
       createdAt: now,
     });
@@ -140,6 +143,8 @@ export async function seed(db: Db): Promise<void> {
       stock: p.stock,
       weightGrams: p.weightGrams,
       originCountry: SEED_VENDORS.find((v) => v.key === p.vendor)!.countryCode,
+      hsnCode: demoTaxFor(p.category).code,
+      gstRateBps: demoTaxFor(p.category).gstRateBps,
       status: "active",
       ratingSum: 0,
       ratingCount: 0,

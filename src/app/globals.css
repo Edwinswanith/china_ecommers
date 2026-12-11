@@ -630,3 +630,39 @@ html[data-theme="dark"] .theme-icon-sun, html:not([data-theme="dark"]) .theme-ic
     font-size: max(16px, 1em);
   }
 }
+
+/* Printing an invoice prints the invoice alone, without the site header, menus or buttons. */
+@media print {
+  body:has(.invoice-print) * {
+    visibility: hidden;
+  }
+  body:has(.invoice-print) .invoice-print,
+  body:has(.invoice-print) .invoice-print * {
+    visibility: visible;
+  }
+  /* Paper is white, so print in the light colours even when the store is in dark mode. */
+  body:has(.invoice-print) .invoice-print {
+    --fg: #0f172a;
+    --subtle: #5b6577;
+    --line: #e4e8ee;
+    --surface: #ffffff;
+    --danger: #c92a2a;
+    position: absolute;
+    inset: 0 0 auto 0;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+    color: #000;
+  }
+  body:has(.invoice-print) .invoice-print .bg-amber-50 {
+    background-color: #fffbeb !important;
+  }
+  body:has(.invoice-print) .invoice-print .text-amber-900 {
+    color: #78350f !important;
+  }
+  .invoice-watermark {
+    color: rgb(185 28 28 / 0.12) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

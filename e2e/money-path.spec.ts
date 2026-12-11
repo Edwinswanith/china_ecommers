@@ -70,4 +70,22 @@ test("a guest can browse, add from the drawer, and place an order", async ({ pag
     await expect(page.getByText(/Your order is placed\./)).toBeVisible();
     await expect(page.getByRole("heading", { name: /^Order CS-/ })).toBeVisible();
   });
+
+  await test.step("each seller's invoice is a marked specimen, and together they add up to the order", async () => {
+    const rupees = (text: string): number => Number(text.replace(/[^\d.]/g, ""));
+    const orderTotal = rupees(await page.locator("dl").filter({ hasText: "Total" }).last().locator("dd").filter({ hasText: /^₹/ }).last().innerText());
+    const links = await page.getByRole("link", { name: /^Invoice/ }).evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
+    expect(links.length, "one invoice per seller").toBeGreaterThan(0);
+    let invoicesTotal = 0;
+    for (const href of links) {
+      await page.goto(href);
+      await expect(page.getByRole("heading", { name: "Invoice (specimen)" })).toBeVisible();
+      await expect(page.getByText("Specimen, not a tax invoice").first()).toBeVisible();
+      await expect(page.getByText(/^[A-Z0-9]+\/\d{4}-\d{2}\/\d{5}$/)).toBeVisible();
+      invoicesTotal += rupees(await page.locator("article dl dd").last().innerText());
+    }
+    expect(invoicesTotal).toBe(orderTotal);
+    const contrast = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    expect(contrast.violations.flatMap((v) => v.nodes.map((n) => n.target.join(" "))), "invoice has low-contrast text").toEqual([]);
+  });
 });

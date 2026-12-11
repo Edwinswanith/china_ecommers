@@ -8,6 +8,8 @@
  */
 
 export type DutyMode = "included" | "estimated";
+/** Who sells to the shopper on paper: Curio itself, or each vendor through Curio. Decides whose details head an invoice. */
+export type SellerOfRecord = "vendor" | "marketplace";
 
 export interface MoneySettings {
   /** Delivery charge for each seller in the cart, since each seller ships a separate parcel. */
@@ -23,16 +25,18 @@ export interface MoneySettings {
   readonly categoryCommissionBps: Readonly<Record<string, number>>;
   /** Vendor id → rate. Beats the category rate. */
   readonly vendorCommissionBps: Readonly<Record<string, number>>;
+  readonly sellerOfRecord: SellerOfRecord;
 }
 
 /** The groups a person confirms one at a time; anything unconfirmed shows as a demo value. */
-export const SETTING_GROUPS = ["shipping", "duties", "commission"] as const;
+export const SETTING_GROUPS = ["shipping", "duties", "commission", "invoices"] as const;
 export type SettingGroup = (typeof SETTING_GROUPS)[number];
 
 export const SETTING_GROUP_LABELS: Readonly<Record<SettingGroup, string>> = {
   shipping: "Delivery charges",
   duties: "Customs duties",
   commission: "Commission",
+  invoices: "Invoices",
 };
 
 export const DEMO_MONEY_SETTINGS: MoneySettings = {
@@ -43,6 +47,7 @@ export const DEMO_MONEY_SETTINGS: MoneySettings = {
   defaultCommissionBps: 1_200,
   categoryCommissionBps: {},
   vendorCommissionBps: {},
+  sellerOfRecord: "vendor",
 };
 
 /** Upper limits that catch typing mistakes (e.g. 1200 typed as a percentage). */
@@ -135,6 +140,11 @@ export function parseRupees(raw: string, maxMinor: number): number | null {
   return minor <= maxMinor ? minor : null;
 }
 
+export const SELLER_OF_RECORD_LABELS: Readonly<Record<SellerOfRecord, string>> = {
+  vendor: "each vendor",
+  marketplace: "Curio",
+};
+
 const rupees = (minor: number): string => `₹${(minor / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 /**
@@ -156,6 +166,7 @@ export function describeSettingsChanges(
   const duty = (s: MoneySettings): string => (s.dutyMode === "included" ? "included in prices" : `estimated at ${formatRate(s.dutyRateBps)}`);
   add("Duties", duty(before), duty(after));
   add("Default commission", formatRate(before.defaultCommissionBps), formatRate(after.defaultCommissionBps));
+  add("Seller on invoices", SELLER_OF_RECORD_LABELS[before.sellerOfRecord], SELLER_OF_RECORD_LABELS[after.sellerOfRecord]);
 
   const overrides = (label: string, from: Readonly<Record<string, number>>, to: Readonly<Record<string, number>>, nameOf: ReadonlyMap<string, string>): void => {
     for (const id of [...new Set([...Object.keys(from), ...Object.keys(to)])].sort()) {
@@ -179,6 +190,7 @@ export function settingsSnapshot(values: MoneySettings, confirmed: Iterable<Sett
     defaultCommissionBps: values.defaultCommissionBps,
     categoryCommissionBps: JSON.stringify(values.categoryCommissionBps),
     vendorCommissionBps: JSON.stringify(values.vendorCommissionBps),
+    sellerOfRecord: values.sellerOfRecord,
     confirmed: [...confirmed].sort().join(","),
   };
 }

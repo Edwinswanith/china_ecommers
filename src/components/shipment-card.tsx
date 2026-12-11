@@ -1,4 +1,5 @@
-import { CircleCheckBig } from "lucide-react";
+import { CircleCheckBig, FileText } from "lucide-react";
+import Link from "next/link";
 import { countryName } from "@/lib/config/markets";
 import type { FulfillmentStatus, OrderItem, VendorOrder } from "@/lib/db/schema";
 import { FULFILLMENT_LABELS } from "@/lib/domain/fulfillment";
@@ -18,10 +19,12 @@ interface ShipmentCardProps {
     items: OrderItem[];
     events: Array<{ id: string; status: FulfillmentStatus; note: string | null; createdAt: Date }>;
   };
+  /** Link to this seller's invoice, once the order is paid. */
+  invoiceHref?: string | null;
 }
 
 /** One seller's part of an order: items, progress tracker, package and tracking details. */
-export function ShipmentCard({ index, total, currency, shipment }: ShipmentCardProps) {
+export function ShipmentCard({ index, total, currency, shipment, invoiceHref = null }: ShipmentCardProps) {
   const cancelled = shipment.status === "cancelled";
   // Newest first; events logged in the same instant fall back to their natural order in the flow.
   const events = [...shipment.events].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || progressRank(b.status) - progressRank(a.status));
@@ -36,7 +39,14 @@ export function ShipmentCard({ index, total, currency, shipment }: ShipmentCardP
           </p>
           <h3 className="mt-0.5 text-[17px] font-semibold tracking-tight">Sold by {shipment.vendor.name}</h3>
         </div>
-        <ChangeFlash watch={shipment.status}><FulfillmentBadge status={shipment.status} /></ChangeFlash>
+        <div className="flex flex-wrap items-center gap-3">
+          {invoiceHref ? (
+            <Link href={invoiceHref} className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-brand hover:underline">
+              <FileText size={15} aria-hidden="true" /> Invoice<span className="sr-only"> from {shipment.vendor.name}</span>
+            </Link>
+          ) : null}
+          <ChangeFlash watch={shipment.status}><FulfillmentBadge status={shipment.status} /></ChangeFlash>
+        </div>
       </header>
 
       {cancelled ? (

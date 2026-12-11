@@ -19,6 +19,12 @@ describe("parseSettingsForm", () => {
     if (result.ok) expect(result.values).toMatchObject({ shippingPerSellerMinor: 9_900, freeShippingThresholdMinor: 99_900, dutyMode: "included", defaultCommissionBps: 1_200, categoryCommissionBps: {}, vendorCommissionBps: {} });
   });
 
+  it("reads who is the seller on invoices, defaulting to each vendor", () => {
+    expect(parseSettingsForm(base)).toMatchObject({ ok: true, values: { sellerOfRecord: "vendor" } });
+    expect(parseSettingsForm(withFields({ [FIELD.sellerOfRecord]: "marketplace" }))).toMatchObject({ ok: true, values: { sellerOfRecord: "marketplace" } });
+    expect(parseSettingsForm(withFields({ [FIELD.sellerOfRecord]: "someone-else" }))).toMatchObject({ ok: true, values: { sellerOfRecord: "vendor" } });
+  });
+
   it("treats an empty threshold as never free", () => {
     const result = parseSettingsForm(withFields({ [FIELD.threshold]: "" }));
     expect(result.ok && result.values.freeShippingThresholdMinor).toBeNull();

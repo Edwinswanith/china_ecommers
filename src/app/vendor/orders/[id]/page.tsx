@@ -1,3 +1,4 @@
+import { FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -35,7 +36,12 @@ export default async function VendorOrderPage({ params }: PageProps) {
     <>
       <Link href="/vendor/orders" className="inline-flex items-center gap-1 text-[14px] font-medium text-subtle transition-colors hover:text-fg">← Orders</Link>
       <div className="mt-3">
-        <PageHeader eyebrow={`Placed ${formatDateTime(shipment.order.createdAt)}`} title={`Order ${shipment.order.number}`} action={<ChangeFlash watch={shipment.status}><FulfillmentBadge status={shipment.status} /></ChangeFlash>} />
+        <PageHeader eyebrow={`Placed ${formatDateTime(shipment.order.createdAt)}`} title={`Order ${shipment.order.number}`} action={
+            <div className="flex flex-wrap items-center gap-3">
+              <Link href={`/vendor/orders/${shipment.id}/invoice`} className="btn btn-ghost btn-sm"><FileText size={15} aria-hidden="true" /> Invoice</Link>
+              <ChangeFlash watch={shipment.status}><FulfillmentBadge status={shipment.status} /></ChangeFlash>
+            </div>
+          } />
       </div>
       {shipment.status === "cancelled" ? null : (
         <div className="panel mb-6 px-1 py-5 min-[380px]:px-3 sm:px-5">

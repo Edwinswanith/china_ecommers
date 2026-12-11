@@ -1,6 +1,7 @@
 import type { Binary } from "mongodb";
 import type { EventName } from "@/lib/domain/events";
-import type { MoneySettings, SettingGroup } from "@/lib/domain/store-settings";
+import type { InvoiceLine, Party } from "@/lib/domain/invoices";
+import type { MoneySettings, SellerOfRecord, SettingGroup } from "@/lib/domain/store-settings";
 
 /**
  * The shape of every record in the store. Each interface is one MongoDB
@@ -61,6 +62,10 @@ export interface Vendor {
   about: string;
   contactEmail: string;
   contactPhone: string;
+  /** Business address printed on invoices. Absent on vendors created before invoices. */
+  address?: string | null;
+  /** Indian GST registration, if the vendor has one. */
+  gstin?: string | null;
   status: VendorStatus;
   createdAt: Date;
 }
@@ -95,6 +100,10 @@ export interface Product {
   stock: number;
   weightGrams: number;
   originCountry: string;
+  /** HSN code for invoices. When absent, a demo code for the product's collection is used. */
+  hsnCode?: string | null;
+  /** GST rate in basis points (1800 = 18%). When absent, the collection's demo rate is used. */
+  gstRateBps?: number | null;
   status: ProductStatus;
   /** Who removed an archived product. A vendor can only undo their own removal, never an admin takedown. */
   archivedBy?: "vendor" | "admin" | null;
@@ -353,4 +362,47 @@ export interface PaymentAttempt {
   amountMinor: number;
   failureReason: string | null;
   createdAt: Date;
+}
+
+/** The business named on an invoice, copied when it is issued. */
+export type InvoiceParty = Party;
+
+/**
+ * One seller's invoice for their part of a paid order. A snapshot: it keeps
+ * the names, addresses, codes and rates it was issued with, whatever changes later.
+ */
+export interface Invoice {
+  id: string;
+  /** Unique: one invoice per seller per order. */
+  vendorOrderId: string;
+  orderId: string;
+  vendorId: string;
+  /** e.g. "SB3F/2026-27/00042". Unique. */
+  number: string;
+  /** Whose numbering series this came from: the vendor's id, or "marketplace". */
+  series: string;
+  financialYear: string;
+  sequence: number;
+  sellerOfRecord: SellerOfRecord;
+  /** Who sold the goods on paper. */
+  seller: InvoiceParty;
+  /** The vendor who supplied the goods, shown when Curio is the seller. */
+  supplier: InvoiceParty | null;
+  billTo: ShippingAddress;
+  /** The shopper's state: decides whether a real invoice would split GST into CGST+SGST or charge IGST. */
+  placeOfSupply: string;
+  lines: InvoiceLine[];
+  taxableMinor: number;
+  gstMinor: number;
+  totalMinor: number;
+  byRate: { gstRateBps: number; taxableMinor: number; gstMinor: number }[];
+  /** True while invoices are specimens; always shown with the specimen mark. */
+  specimen: boolean;
+  issuedAt: Date;
+}
+
+/** The last number used in one seller's series for one financial year. Id is "<series>:<year>". */
+export interface InvoiceCounter {
+  id: string;
+  sequence: number;
 }

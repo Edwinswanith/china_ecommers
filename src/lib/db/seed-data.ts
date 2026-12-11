@@ -9,6 +9,8 @@ export interface SeedVendor {
   countryCode: string;
   city: string;
   about: string;
+  /** DEMO: a placeholder business address for specimen invoices. */
+  address: string;
 }
 
 export interface SeedProduct {
@@ -46,6 +48,7 @@ export const SEED_VENDORS: SeedVendor[] = [
     slug: "shenzhen-brightworks",
     countryCode: "CN",
     city: "Shenzhen",
+    address: "Demo address: Unit 0, Sample Industrial Park, Nanshan District, Shenzhen, Guangdong, China",
     about: "A twelve-person studio in Nanshan building lighting and power hardware since 2016.",
   },
   {
@@ -56,6 +59,7 @@ export const SEED_VENDORS: SeedVendor[] = [
     slug: "loop-labs-hangzhou",
     countryCode: "CN",
     city: "Hangzhou",
+    address: "Demo address: Floor 0, Example Maker Centre, Xihu District, Hangzhou, Zhejiang, China",
     about: "Makers of compact desk gadgets, designed and assembled beside West Lake.",
   },
   {
@@ -66,6 +70,7 @@ export const SEED_VENDORS: SeedVendor[] = [
     slug: "seoul-kinetic",
     countryCode: "KR",
     city: "Seoul",
+    address: "Demo address: 0 Placeholder-ro, Seongsu-dong, Seongdong-gu, Seoul, South Korea",
     about: "Independent product lab focused on calm technology for everyday routines.",
   },
 ];

@@ -53,6 +53,7 @@ export function MoneySettingsForm({ values, confirmed, categories, vendors, minD
   const [state, setState] = useState<FormState>(EMPTY_FORM_STATE);
   const [pending, startTransition] = useTransition();
   const [dutyMode, setDutyMode] = useState(values.dutyMode);
+  const [sellerOfRecord, setSellerOfRecord] = useState(values.sellerOfRecord);
   const [when, setWhen] = useState<"now" | "date">("now");
   const errors = state.fieldErrors ?? {};
   const isConfirmed = (group: SettingGroup): boolean => confirmed.includes(group);
@@ -133,6 +134,30 @@ export function MoneySettingsForm({ values, confirmed, categories, vendors, minD
             </div>
           </fieldset>
         </div>
+      </section>
+
+      <section className="panel p-5" aria-labelledby="invoices-heading">
+        <GroupHeading group="invoices" confirmed={isConfirmed("invoices")}>
+          <ConfirmBox group="invoices" defaultChecked={isConfirmed("invoices")} />
+        </GroupHeading>
+        <fieldset>
+          <legend className="mb-3 text-[14.5px] font-semibold">Who is the seller on invoices?</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {([
+              ["vendor", "Each vendor", "The vendor's name, address and GSTIN head the invoice. Curio appears as the marketplace."],
+              ["marketplace", "Curio", "Curio's details head every invoice, and the vendor is named as the supplier."],
+            ] as const).map(([value, title, body]) => (
+              <label key={value} className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors ${sellerOfRecord === value ? "border-brand bg-brand/5" : "border-line hover:bg-muted"}`}>
+                <input type="radio" name={FIELD.sellerOfRecord} value={value} checked={sellerOfRecord === value} onChange={() => setSellerOfRecord(value)} className="mt-1 h-4 w-4 accent-[var(--brand)]" />
+                <span>
+                  <span className="block text-[14.5px] font-semibold">{title}</span>
+                  <span className="mt-0.5 block text-[13px] text-subtle">{body}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p className="mt-3 text-[13px] text-subtle">Invoices are specimens until tax registration is in place, and always carry a “Specimen, not a tax invoice” mark. Invoices already issued keep the layout they were issued with.</p>
       </section>
 
       <section className="panel p-5" aria-labelledby="when-heading">

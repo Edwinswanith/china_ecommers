@@ -37,7 +37,7 @@ export default async function AdminOrderPage({ params }: PageProps) {
       <div className="grid gap-6 xl:grid-cols-[1.9fr_1fr]">
         <div className="space-y-6">
           {order.vendorOrders.map((shipment, index) => (
-            <ShipmentCard key={shipment.id} index={index} total={order.vendorOrders.length} currency={order.currency} shipment={shipment} />
+            <ShipmentCard key={shipment.id} index={index} total={order.vendorOrders.length} currency={order.currency} shipment={shipment} invoiceHref={order.paymentStatus === "paid" ? `/admin/orders/${order.id}/invoice/${shipment.id}` : null} />
           ))}
         </div>
         <aside className="space-y-6">

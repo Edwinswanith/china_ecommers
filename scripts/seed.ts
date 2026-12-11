@@ -9,7 +9,7 @@ import { seedIfEmpty } from "@/lib/db/seed";
 async function main(): Promise<void> {
   const db = await getDb();
   if (process.argv.includes("--reset")) {
-    const collections = [db.users, db.vendors, db.categories, db.products, db.orders, db.vendorOrders, db.orderItems, db.fulfillmentEvents, db.reviews, db.media];
+    const collections = [db.users, db.vendors, db.categories, db.products, db.orders, db.vendorOrders, db.orderItems, db.fulfillmentEvents, db.reviews, db.media, db.paymentAttempts, db.invoices, db.invoiceCounters];
     for (const collection of collections) await collection.deleteMany({});
     process.stdout.write("Deleted existing data.\n");
   }

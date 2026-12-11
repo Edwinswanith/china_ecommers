@@ -1,6 +1,7 @@
 import "server-only";
 import { MongoServerError } from "mongodb";
 import { recordPurchaseEvent } from "@/lib/data/events";
+import { issueInvoicesForOrder } from "@/lib/data/invoices";
 import { fromDoc, getDb, newId, withTransaction, type Db } from "@/lib/db/client";
 import type { Order, OrderItem, PaymentAttempt } from "@/lib/db/schema";
 import { decidePayment, type PaymentMethod } from "@/lib/domain/payments";
@@ -62,7 +63,11 @@ export async function applyPaymentEvent(event: PaymentEvent, now: Date = new Dat
       await db.vendorOrders.updateMany({ orderId: event.orderId }, { $set: { awaitingPayment: false, updatedAt: now } }, { session });
       return true;
     });
-    if (confirmed) await creditPurchase(db, order);
+    if (confirmed) {
+      await creditPurchase(db, order);
+      // The payment stands even if this fails: the invoices are issued again the first time anyone opens them.
+      await issueInvoicesForOrder(order.id).catch((error: unknown) => console.error("Issuing invoices failed; they will be issued when first opened", error));
+    }
     return result;
   } catch (error: unknown) {
     if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) return "duplicate";

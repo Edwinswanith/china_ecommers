@@ -73,6 +73,10 @@ describe("parsing typed values", () => {
 describe("describeSettingsChanges", () => {
   const names = { categories: new Map([["audio", "Audio"]]), vendors: new Map([["v1", "Shenzhen Brightworks"]]) };
 
+  it("names a change of seller on invoices", () => {
+    expect(describeSettingsChanges(DEMO_MONEY_SETTINGS, { ...DEMO_MONEY_SETTINGS, sellerOfRecord: "marketplace" }, names)).toEqual(["Seller on invoices each vendor → Curio"]);
+  });
+
   it("lists only what changed, in plain words", () => {
     const after: MoneySettings = {
       ...DEMO_MONEY_SETTINGS,

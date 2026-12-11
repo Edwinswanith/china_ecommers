@@ -4,6 +4,8 @@ import type {
   AuditEntry,
   Category,
   FulfillmentEvent,
+  Invoice,
+  InvoiceCounter,
   MediaFile,
   Order,
   OrderItem,
@@ -45,6 +47,8 @@ export interface Db {
   readonly upgrades: Collection<Doc<ProductUpgrade>>;
   readonly settings: Collection<Doc<SettingsVersion>>;
   readonly paymentAttempts: Collection<Doc<PaymentAttempt>>;
+  readonly invoices: Collection<Doc<Invoice>>;
+  readonly invoiceCounters: Collection<Doc<InvoiceCounter>>;
 }
 
 export type Tx = ClientSession;
@@ -110,6 +114,9 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.paymentAttempts.createIndex({ orderId: 1, createdAt: -1 }),
     // Finds orders whose stock hold has run out.
     db.orders.createIndex({ paymentStatus: 1, holdExpiresAt: 1 }),
+    db.invoices.createIndex({ vendorOrderId: 1 }, { unique: true }),
+    db.invoices.createIndex({ number: 1 }, { unique: true }),
+    db.invoices.createIndex({ orderId: 1 }),
   ]);
 }
 
@@ -138,6 +145,8 @@ async function connect(): Promise<Db> {
     upgrades: database.collection("upgrades"),
     settings: database.collection("settings"),
     paymentAttempts: database.collection("payment_attempts"),
+    invoices: database.collection("invoices"),
+    invoiceCounters: database.collection("invoice_counters"),
   };
   await ensureIndexes(db);
   return db;
